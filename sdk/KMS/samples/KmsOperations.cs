@@ -25,13 +25,12 @@ public class KmsOperations
         Console.WriteLine("2. キーを作成");
         Console.WriteLine("3. キー詳細を取得");
         Console.WriteLine("4. キー情報を更新");
-        Console.WriteLine("5. キーを削除");
-        Console.WriteLine("6. キーで暗号化");
-        Console.WriteLine("7. キーで復号");
-        Console.WriteLine("8. キーマテリアルを更新");
-        Console.WriteLine("9. キーステータスを変更");
-        Console.WriteLine("10. キー削除を予約");
-        Console.WriteLine("選択 (1 ~ 10 から入力): ");
+        Console.WriteLine("5. キーで暗号化");
+        Console.WriteLine("6. キーで復号");
+        Console.WriteLine("7. キーマテリアルを更新");
+        Console.WriteLine("8. キーステータスを変更");
+        Console.WriteLine("9. キー削除を予約");
+        Console.WriteLine("選択 (1 ~ 9 から入力): ");
         var choice = Console.ReadLine();
 
         await ExecuteOperationAsync(choice);
@@ -54,21 +53,18 @@ public class KmsOperations
                 await UpdateKeyAsync();
                 break;
             case "5":
-                await DeleteKeyAsync();
-                break;
-            case "6":
                 await EncryptWithKeyAsync();
                 break;
-            case "7":
+            case "6":
                 await DecryptWithKeyAsync();
                 break;
-            case "8":
+            case "7":
                 await RotateKeyMaterialAsync();
                 break;
-            case "9":
+            case "8":
                 await ChangeKeyStatusAsync();
                 break;
-            case "10":
+            case "9":
                 await ScheduleKeyDestructionAsync();
                 break;
             default:
@@ -154,13 +150,6 @@ public class KmsOperations
 
         var updated = await _client.Kms.Keys[keyId].PutAsync(body);
         DisplayKey("更新したキー:", updated?.Key);
-    }
-
-    private async Task DeleteKeyAsync()
-    {
-        var keyId = ReadRequiredInput("削除するキーIDを入力してください");
-        await _client.Kms.Keys[keyId].DeleteAsync();
-        Console.WriteLine("キーを削除しました。");
     }
 
     private async Task EncryptWithKeyAsync()

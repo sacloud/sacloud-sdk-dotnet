@@ -1,6 +1,6 @@
 {
-  "descriptionHash": "007FE6CD91F1FF350ACFADCF06987C46D52468C7F231BA0BB450A6B9051410A611534568BE6A66C79B85E348409251F6FF01A6D0D7813FF92523293E7DC92EC5",
-  "descriptionLocation": "../openapi-spec/1.2.0/security-encryption-api.kiota.yaml",
+  "descriptionHash": "4496F53421D00DBFA71009810657DA5A65A26AC87816A6374E1BACF16CE2AD94A9AB61F161AE71291E4B8440848C2D42613D6AC6210D6336FA22EA6C9AC01882",
+  "descriptionLocation": "../openapi-spec/1.3.0/security-encryption-api.kiota.yaml",
   "lockFileVersion": "1.0.0",
   "kiotaVersion": "1.29.0",
   "clientClassName": "KMSClient",
