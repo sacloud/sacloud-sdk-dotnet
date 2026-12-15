@@ -140,7 +140,7 @@ public class VaultsRequestBuilderTests
             { "baseurl", "https://api.example.com" }
         };
         var builder = new VaultsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedCreateVault();
+        var body = new WrappedCreateVaultRequest();
 
         var requestInfo = builder.ToPostRequestInformation(body);
 
@@ -178,7 +178,7 @@ public class VaultsRequestBuilderTests
             { "baseurl", "https://api.example.com" }
         };
         var builder = new VaultsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedCreateVault();
+        var body = new WrappedCreateVaultRequest();
 
         var requestInfo = builder.ToPostRequestInformation(body);
 
@@ -350,12 +350,13 @@ public class VaultsRequestBuilderTests
             { "baseurl", "https://api.example.com" }
         };
         var builder = new VaultsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedCreateVault
+        var body = new WrappedCreateVaultRequest
         {
-            Vault = new CreateVault
+            Vault = new CreateVaultRequest
             {
                 Name = "test-vault",
-                KmsKeyID = "test-kms-key-id"
+                KmsKeyID = "test-kms-key-id",
+                Tags = ["tag"]
             }
         };
         var expectedResponse = new WrappedCreateVault();
@@ -411,9 +412,9 @@ public class VaultsRequestBuilderTests
             { "baseurl", "https://api.example.com" }
         };
         var builder = new VaultsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedCreateVault
+        var body = new WrappedCreateVaultRequest
         {
-            Vault = new CreateVault
+            Vault = new CreateVaultRequest
             {
                 Name = "test-vault",
                 KmsKeyID = "test-kms-key-id"
@@ -451,9 +452,9 @@ public class VaultsRequestBuilderTests
             { "baseurl", "https://api.example.com" }
         };
         var builder = new VaultsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedCreateVault
+        var body = new WrappedCreateVaultRequest
         {
-            Vault = new CreateVault
+            Vault = new CreateVaultRequest
             {
                 Name = "test-vault",
                 KmsKeyID = "test-kms-key-id"
@@ -494,7 +495,7 @@ public class VaultsRequestBuilderTests
             { "baseurl", "https://api.example.com" }
         };
         var builder = new VaultsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedCreateVault { Vault = null };
+        var body = new WrappedCreateVaultRequest { Vault = null };
 
         var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(body));
 
@@ -503,15 +504,19 @@ public class VaultsRequestBuilderTests
             LogLevel.Warning,
             Arg.Any<EventId>(),
             Arg.Is<object>(state => state.ToString() == "Vaultが入力されていません。"),
-            Arg.Any<Exception>(),
+            null,
             Arg.Any<Func<object, Exception?, string>>());
     }
 
     /// <summary>
-    /// PostAsyncのName最小長違反でValidationExceptionがスローされることを確認
+    /// PostAsyncのNameが未入力の場合にValidationExceptionがスローされることを確認
     /// </summary>
-    [Fact]
-    public async Task PostAsync_WithMinLengthViolationOnName_ThrowsValidationException()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("　")]
+    public async Task PostAsync_WithInvalidName_ThrowsValidationException(string? name)
     {
         var requestAdapter = Substitute.For<IRequestAdapter>();
         requestAdapter.BaseUrl = "https://api.example.com";
@@ -520,31 +525,34 @@ public class VaultsRequestBuilderTests
             { "baseurl", "https://api.example.com" }
         };
         var builder = new VaultsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedCreateVault
+        var body = new WrappedCreateVaultRequest
         {
-            Vault = new CreateVault
+            Vault = new CreateVaultRequest
             {
-                Name = string.Empty,
+                Name = name,
                 KmsKeyID = "test-kms-key-id"
             }
         };
 
         var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(body));
-
-        Assert.Contains("Vault.Name", exception.Message);
+        Assert.Contains("Vault.Nameが入力されていません。", exception.Message);
         _mockLogger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
-            Arg.Is<object>(state => state.ToString()!.Contains("Vault.Name")),
-            Arg.Any<Exception?>(),
+            Arg.Is<object>(state => state.ToString() == "Vault.Nameが入力されていません。"),
+            null,
             Arg.Any<Func<object, Exception?, string>>());
     }
 
     /// <summary>
-    /// PostAsyncのKmsKeyID最小長違反でValidationExceptionがスローされることを確認
+    /// PostAsyncのKmsKeyIDが未入力の場合にValidationExceptionがスローされることを確認
     /// </summary>
-    [Fact]
-    public async Task PostAsync_WithMinLengthViolationOnKmsKeyId_ThrowsValidationException()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("　")]
+    public async Task PostAsync_WithInvalidKmsKeyId_ThrowsValidationException(string? kmsKeyId)
     {
         var requestAdapter = Substitute.For<IRequestAdapter>();
         requestAdapter.BaseUrl = "https://api.example.com";
@@ -553,23 +561,121 @@ public class VaultsRequestBuilderTests
             { "baseurl", "https://api.example.com" }
         };
         var builder = new VaultsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedCreateVault
+        var body = new WrappedCreateVaultRequest
         {
-            Vault = new CreateVault
+            Vault = new CreateVaultRequest
             {
                 Name = "test-vault",
-                KmsKeyID = string.Empty
+                KmsKeyID = kmsKeyId
             }
         };
 
         var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(body));
-
-        Assert.Contains("Vault.KmsKeyID", exception.Message);
+        Assert.Contains("Vault.KmsKeyIDが入力されていません。", exception.Message);
         _mockLogger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
-            Arg.Is<object>(state => state.ToString()!.Contains("Vault.KmsKeyID")),
-            Arg.Any<Exception?>(),
+            Arg.Is<object>(state => state.ToString() == "Vault.KmsKeyIDが入力されていません。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PostAsyncのKmsKeyIDが255文字を超える場合にValidationExceptionがスローされることを確認
+    /// </summary>
+    [Fact]
+    public async Task PostAsync_WithKmsKeyIdExceeding255Characters_ThrowsValidationException()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" }
+        };
+        var builder = new VaultsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+        var body = new WrappedCreateVaultRequest
+        {
+            Vault = new CreateVaultRequest
+            {
+                Name = "test-vault",
+                KmsKeyID = new string('k', 256),
+                Tags = ["tag"]
+            }
+        };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(body));
+        Assert.Contains("Vault.KmsKeyIDは1文字以上255文字以下で入力してください。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "Vault.KmsKeyIDは1文字以上255文字以下で入力してください。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PostAsyncが空のTags要素を拒否することを確認
+    /// </summary>
+    [Fact]
+    public async Task PostAsync_WithEmptyTagElement_ThrowsValidationException()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" }
+        };
+        var builder = new VaultsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+        var body = new WrappedCreateVaultRequest
+        {
+            Vault = new CreateVaultRequest
+            {
+                Name = "test-vault",
+                KmsKeyID = "test-kms-key-id",
+                Tags = [""]
+            }
+        };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(body));
+        Assert.Contains("Tagsの各要素は1文字以上で入力してください。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "Tagsの各要素は1文字以上で入力してください。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PostAsyncがTags内のnull要素を拒否することを確認
+    /// </summary>
+    [Fact]
+    public async Task PostAsync_WithNullTagElement_ThrowsValidationException()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" }
+        };
+        var builder = new VaultsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+        var body = new WrappedCreateVaultRequest
+        {
+            Vault = new CreateVaultRequest
+            {
+                Name = "test-vault",
+                KmsKeyID = "test-kms-key-id",
+                Tags = ["tag", null]
+            }
+        };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(body));
+        Assert.Equal("Tagsの各要素はnullにできません。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "Tagsの各要素はnullにできません。"),
+            null,
             Arg.Any<Func<object, Exception?, string>>());
     }
 
@@ -588,13 +694,12 @@ public class VaultsRequestBuilderTests
         var builder = new VaultsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
 
         var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(null!));
-
         Assert.Equal("リクエストボディは必須です。", exception.Message);
         _mockLogger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
             Arg.Is<object>(state => state.ToString() == "リクエストボディは必須です。"),
-            Arg.Any<Exception>(),
+            null,
             Arg.Any<Func<object, Exception?, string>>());
     }
 
@@ -621,4 +726,3 @@ public class VaultsRequestBuilderTests
         Assert.IsType<VaultsRequestBuilder>(newBuilder);
     }
 }
-

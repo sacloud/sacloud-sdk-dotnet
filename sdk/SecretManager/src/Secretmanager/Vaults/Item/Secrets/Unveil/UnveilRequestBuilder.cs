@@ -46,31 +46,41 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets.Unveil
             _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
             _logger = _loggerFactory.CreateLogger<UnveilRequestBuilder>();
         }
-        /// <returns>A <see cref="global::Sacloud.Sdk.SecretManager.Models.WrappedUnvail"/></returns>
+        /// <summary>
+        /// シークレット値を取得します。取得できるのは最新を含む50世代までです。
+        /// </summary>
+        /// <returns>A <see cref="global::Sacloud.Sdk.SecretManager.Models.WrappedUnveilResponse"/></returns>
         /// <param name="body">The request body</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedUnvail?> PostAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedUnvail body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedUnveilResponse?> PostAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedUnveilRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #nullable restore
 #else
-        public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedUnvail> PostAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedUnvail body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedUnveilResponse> PostAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedUnveilRequest body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
             RequestParameterValidator.ValidateRequestBody(body, _logger);
-            ValidatePathParameters();
+
+            var targetPathParametersInfo = new Dictionary<string, string>
+            {
+                { "resource_id", "リソースID" }
+            };
+            RequestParameterValidator.ValidatePathParameters(PathParameters, targetPathParametersInfo, _logger);
+
             _logger?.LogInformation("Secretアンベールを開始します。 {StartTime}", DateTime.UtcNow.ToString("o"));
 
             try
             {
+
                 var requestInfo = ToPostRequestInformation(body, requestConfiguration);
                 var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
                 {
                     { "XXX", ApiError.CreateFromDiscriminatorValue }
                 };
-                var result = await RequestAdapter.SendAsync<global::Sacloud.Sdk.SecretManager.Models.WrappedUnvail>(requestInfo, global::Sacloud.Sdk.SecretManager.Models.WrappedUnvail.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
+                var result = await RequestAdapter.SendAsync<global::Sacloud.Sdk.SecretManager.Models.WrappedUnveilResponse>(requestInfo, global::Sacloud.Sdk.SecretManager.Models.WrappedUnveilResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
 
                 _logger?.LogInformation("Secretアンベールが完了しました。 {EndTime} [StatusCode, 200]", DateTime.UtcNow.ToString("o"));
 
@@ -87,16 +97,19 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets.Unveil
                 throw;
             }
         }
+        /// <summary>
+        /// シークレット値を取得します。取得できるのは最新を含む50世代までです。
+        /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public RequestInformation ToPostRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedUnvail body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        public RequestInformation ToPostRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedUnveilRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
         {
 #nullable restore
 #else
-        public RequestInformation ToPostRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedUnvail body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        public RequestInformation ToPostRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedUnveilRequest body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
         {
 #endif
             if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
@@ -114,15 +127,6 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets.Unveil
         public global::Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets.Unveil.UnveilRequestBuilder WithUrl(string rawUrl)
         {
             return new global::Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets.Unveil.UnveilRequestBuilder(rawUrl, RequestAdapter, _loggerFactory);
-        }
-
-        private void ValidatePathParameters()
-        {
-            var targetPathParametersInfo = new Dictionary<string, string>
-            {
-                { "resource_id", "リソースID" }
-            };
-            RequestParameterValidator.ValidatePathParameters(PathParameters, targetPathParametersInfo, _logger);
         }
     }
 }

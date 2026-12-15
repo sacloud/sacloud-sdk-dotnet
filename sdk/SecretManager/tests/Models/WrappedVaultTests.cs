@@ -32,7 +32,7 @@ public class WrappedVaultTests
     {
         IParseNode? parseNode = null;
 
-        Assert.Throws<ArgumentNullException>(() => WrappedVault.CreateFromDiscriminatorValue(parseNode!));
+        Assert.Throws<ArgumentNullException>(() => WrappedVault.CreateFromDiscriminatorValue(parseNode));
     }
 
     /// <summary>
@@ -46,8 +46,9 @@ public class WrappedVaultTests
         var deserializers = model.GetFieldDeserializers();
 
         Assert.NotNull(deserializers);
-        Assert.Single(deserializers);
-        Assert.True(deserializers.ContainsKey("Vault"));
+        Assert.Equal(2, deserializers.Count);
+        Assert.Contains("is_ok", deserializers.Keys);
+        Assert.Contains("Vault", deserializers.Keys);
     }
 
     /// <summary>
@@ -57,8 +58,9 @@ public class WrappedVaultTests
     public void WrappedVault_Serialize_WithNullWriter_ThrowsArgumentNullException()
     {
         var model = new WrappedVault();
+        ISerializationWriter? writer = null;
 
-        Assert.Throws<ArgumentNullException>(() => model.Serialize(null!));
+        Assert.Throws<ArgumentNullException>(() => model.Serialize(writer));
     }
 
     /// <summary>
@@ -71,11 +73,21 @@ public class WrappedVaultTests
         var deserializers = model.GetFieldDeserializers();
         var parseNode = Substitute.For<IParseNode>();
 
-        var vault = new Vault { Name = "test-vault" };
+        var vault = new Vault
+        {
+            Name = "test-vault",
+            Description = "test-description"
+        };
+        parseNode.GetBoolValue().Returns(true);
         parseNode.GetObjectValue(Arg.Any<ParsableFactory<Vault>>()).Returns(vault);
+
+        deserializers["is_ok"](parseNode);
         deserializers["Vault"](parseNode);
+
+        Assert.Equal(true, model.IsOk);
         Assert.NotNull(model.Vault);
         Assert.Equal("test-vault", model.Vault.Name);
+        Assert.Equal("test-description", model.Vault.Description);
     }
 
     /// <summary>
@@ -86,6 +98,7 @@ public class WrappedVaultTests
     {
         var originalModel = new WrappedVault
         {
+            IsOk = true,
             Vault = new Vault
             {
                 Name = "test-vault",
@@ -105,9 +118,10 @@ public class WrappedVaultTests
         var deserializedModel = parseNode.GetObjectValue(WrappedVault.CreateFromDiscriminatorValue);
 
         Assert.NotNull(deserializedModel);
+        Assert.Equal(true, deserializedModel.IsOk);
         Assert.NotNull(deserializedModel.Vault);
-        Assert.Equal(originalModel.Vault.Name, deserializedModel.Vault.Name);
-        Assert.Equal(originalModel.Vault.Description, deserializedModel.Vault.Description);
+        Assert.Equal("test-vault", deserializedModel.Vault.Name);
+        Assert.Equal("test-description", deserializedModel.Vault.Description);
     }
 
     /// <summary>
@@ -118,7 +132,12 @@ public class WrappedVaultTests
     {
         var originalModel = new WrappedVault
         {
-            Vault = new Vault { Name = "test-vault" }
+            IsOk = true,
+            Vault = new Vault
+            {
+                Name = "test-vault",
+                Description = "test-description"
+            }
         };
         originalModel.AdditionalData.Add("custom_field_1", "custom_value_1");
         originalModel.AdditionalData.Add("custom_field_2", 42);
@@ -135,6 +154,10 @@ public class WrappedVaultTests
         var deserializedModel = parseNode.GetObjectValue(WrappedVault.CreateFromDiscriminatorValue);
 
         Assert.NotNull(deserializedModel);
+        Assert.Equal(true, deserializedModel.IsOk);
+        Assert.NotNull(deserializedModel.Vault);
+        Assert.Equal("test-vault", deserializedModel.Vault.Name);
+        Assert.Equal("test-description", deserializedModel.Vault.Description);
         Assert.True(deserializedModel.AdditionalData.ContainsKey("custom_field_1"));
         Assert.True(deserializedModel.AdditionalData.ContainsKey("custom_field_2"));
     }

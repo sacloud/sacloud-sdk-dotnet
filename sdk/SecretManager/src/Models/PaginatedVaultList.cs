@@ -18,6 +18,8 @@ namespace Sacloud.Sdk.SecretManager.Models
         public int? Count { get; set; }
         /// <summary>The From property</summary>
         public int? From { get; set; }
+        /// <summary>The is_ok property</summary>
+        public bool? IsOk { get; set; }
         /// <summary>The Total property</summary>
         public int? Total { get; set; }
         /// <summary>The Vaults property</summary>
@@ -55,6 +57,7 @@ namespace Sacloud.Sdk.SecretManager.Models
             {
                 { "Count", n => { Count = n.GetIntValue(); } },
                 { "From", n => { From = n.GetIntValue(); } },
+                { "is_ok", n => { IsOk = n.GetBoolValue(); } },
                 { "Total", n => { Total = n.GetIntValue(); } },
                 { "Vaults", n => { Vaults = n.GetCollectionOfObjectValues<global::Sacloud.Sdk.SecretManager.Models.Vault>(global::Sacloud.Sdk.SecretManager.Models.Vault.CreateFromDiscriminatorValue)?.AsList(); } },
             };
@@ -68,6 +71,7 @@ namespace Sacloud.Sdk.SecretManager.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteIntValue("Count", Count);
             writer.WriteIntValue("From", From);
+            writer.WriteBoolValue("is_ok", IsOk);
             writer.WriteIntValue("Total", Total);
             writer.WriteCollectionOfObjectValues<global::Sacloud.Sdk.SecretManager.Models.Vault>("Vaults", Vaults);
             writer.WriteAdditionalData(AdditionalData);

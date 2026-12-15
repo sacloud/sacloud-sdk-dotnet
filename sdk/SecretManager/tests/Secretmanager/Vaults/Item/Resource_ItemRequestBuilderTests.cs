@@ -158,7 +158,7 @@ public class Resource_ItemRequestBuilderTests
             { "resource_id", "test-resource-id" }
         };
         var builder = new Resource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedVault();
+        var body = new WrappedVaultRequest();
 
         var requestInfo = builder.ToPutRequestInformation(body);
 
@@ -198,7 +198,7 @@ public class Resource_ItemRequestBuilderTests
             { "resource_id", "test-resource-id" }
         };
         var builder = new Resource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedVault();
+        var body = new WrappedVaultRequest();
 
         var requestInfo = builder.ToPutRequestInformation(body);
 
@@ -365,14 +365,13 @@ public class Resource_ItemRequestBuilderTests
         var builder = new Resource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
 
         var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.GetAsync());
-
         Assert.Equal("リソースIDを入力してください。", exception.Message);
         _mockLogger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
             Arg.Is<object>(state => state.ToString() == "リソースIDを入力してください。"),
-            Arg.Any<Exception>(),
-            Arg.Any<Func<object, Exception?, string>>());        
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
     }
 
     /// <summary>
@@ -394,14 +393,13 @@ public class Resource_ItemRequestBuilderTests
         var builder = new Resource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
 
         var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.GetAsync());
-
         Assert.Equal("リソースIDを入力してください。", exception.Message);
         _mockLogger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
             Arg.Is<object>(state => state.ToString() == "リソースIDを入力してください。"),
-            Arg.Any<Exception>(),
-            Arg.Any<Func<object, Exception?, string>>());        
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
     }
 
     /// <summary>
@@ -553,7 +551,221 @@ public class Resource_ItemRequestBuilderTests
             LogLevel.Warning,
             Arg.Any<EventId>(),
             Arg.Is<object>(state => state.ToString() == "リクエストボディは必須です。"),
-            Arg.Any<Exception>(),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PutAsyncのVaultがnullの場合にValidationExceptionがスローされることを確認
+    /// </summary>
+    [Fact]
+    public async Task PutAsync_WithNullVault_ThrowsValidationException()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" },
+            { "resource_id", "test-resource-id" }
+        };
+        var builder = new Resource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+        var body = new WrappedVaultRequest { Vault = null };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PutAsync(body));
+        Assert.Equal("Vaultが入力されていません。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "Vaultが入力されていません。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PutAsyncのVault.Nameが未入力の場合にValidationExceptionがスローされることを確認
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("　")]
+    public async Task PutAsync_WithInvalidName_ThrowsValidationException(string? name)
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" },
+            { "resource_id", "test-resource-id" }
+        };
+        var builder = new Resource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+        var body = new WrappedVaultRequest
+        {
+            Vault = new VaultRequest
+            {
+                Name = name,
+                Tags = ["tag"]
+            }
+        };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PutAsync(body));
+        Assert.Contains("Vault.Nameが入力されていません。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "Vault.Nameが入力されていません。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PutAsyncのVault.Nameが255文字を超える場合にValidationExceptionがスローされることを確認
+    /// </summary>
+    [Fact]
+    public async Task PutAsync_WithNameExceeding255Characters_ThrowsValidationException()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" },
+            { "resource_id", "test-resource-id" }
+        };
+        var builder = new Resource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+        var body = new WrappedVaultRequest
+        {
+            Vault = new VaultRequest
+            {
+                Name = new string('n', 256),
+                Tags = ["tag"]
+            }
+        };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PutAsync(body));
+        Assert.Contains("Vault.Nameは1文字以上255文字以下で入力してください。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "Vault.Nameは1文字以上255文字以下で入力してください。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PutAsyncのVault.Tagsに空の要素がある場合にValidationExceptionがスローされることを確認
+    /// </summary>
+    [Fact]
+    public async Task PutAsync_WithEmptyTagElement_ThrowsValidationException()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" },
+            { "resource_id", "test-resource-id" }
+        };
+        var builder = new Resource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+        var body = new WrappedVaultRequest
+        {
+            Vault = new VaultRequest
+            {
+                Name = "test-vault",
+                Tags = [""]
+            }
+        };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PutAsync(body));
+        Assert.Contains("Tagsの各要素は1文字以上で入力してください。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "Tagsの各要素は1文字以上で入力してください。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PutAsyncがVault.Tags内のnull要素を拒否することを確認
+    /// </summary>
+    [Fact]
+    public async Task PutAsync_WithNullTagElement_ThrowsValidationException()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" },
+            { "resource_id", "test-resource-id" }
+        };
+        var builder = new Resource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+        var body = new WrappedVaultRequest
+        {
+            Vault = new VaultRequest
+            {
+                Name = "test-vault",
+                Tags = ["tag", null]
+            }
+        };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PutAsync(body));
+        Assert.Equal("Tagsの各要素はnullにできません。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "Tagsの各要素はnullにできません。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PutAsyncのリソースIDが未設定の場合にValidationExceptionがスローされることを確認
+    /// </summary>
+    [Fact]
+    public async Task PutAsync_WithMissingPathParameter_ThrowsValidationException()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" }
+        };
+        var builder = new Resource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PutAsync(CreateWrappedVault()));
+        Assert.Equal("リソースIDを入力してください。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "リソースIDを入力してください。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PutAsyncのリソースIDが空の場合にValidationExceptionがスローされることを確認
+    /// </summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("　")]
+    public async Task PutAsync_WithEmptyPathParameter_ThrowsValidationException(string pathParameterValue)
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" },
+            { "resource_id", pathParameterValue }
+        };
+        var builder = new Resource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PutAsync(CreateWrappedVault()));
+        Assert.Equal("リソースIDを入力してください。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "リソースIDを入力してください。"),
+            null,
             Arg.Any<Func<object, Exception?, string>>());
     }
 
@@ -684,14 +896,13 @@ public class Resource_ItemRequestBuilderTests
         var builder = new Resource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
 
         var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.DeleteAsync());
-
         Assert.Equal("リソースIDを入力してください。", exception.Message);
         _mockLogger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
             Arg.Is<object>(state => state.ToString() == "リソースIDを入力してください。"),
-            Arg.Any<Exception>(),
-            Arg.Any<Func<object, Exception?, string>>());        
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
     }
 
     /// <summary>
@@ -713,14 +924,13 @@ public class Resource_ItemRequestBuilderTests
         var builder = new Resource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
 
         var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.DeleteAsync());
-
         Assert.Equal("リソースIDを入力してください。", exception.Message);
         _mockLogger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
             Arg.Is<object>(state => state.ToString() == "リソースIDを入力してください。"),
-            Arg.Any<Exception>(),
-            Arg.Any<Func<object, Exception?, string>>());        
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
     }
 
     /// <summary>
@@ -802,13 +1012,14 @@ public class Resource_ItemRequestBuilderTests
         return expectedException;
     }
 
-    private static WrappedVault CreateWrappedVault()
+    private static WrappedVaultRequest CreateWrappedVault()
     {
-        return new WrappedVault
+        return new WrappedVaultRequest
         {
-            Vault = new Vault
+            Vault = new VaultRequest
             {
-                Name = "test-vault"
+                Name = "test-vault",
+                Tags = ["tag"]
             }
         };
     }

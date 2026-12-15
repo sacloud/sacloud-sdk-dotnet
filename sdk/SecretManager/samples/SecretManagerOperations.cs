@@ -1,22 +1,45 @@
 using Sacloud.Sdk.SecretManager;
 using Sacloud.Sdk.SecretManager.Models;
 
+namespace Sacloud.sdk.SecretManager.Samples;
+
 /// <summary>
 /// SecretManagerの各種操作を実装するクラス
 /// </summary>
-public class SecretManagerOperations
+public class SecretManagerOperations(SecretManagerClient client)
 {
-    private readonly SecretManagerClient _client;
+    private readonly SecretManagerClient _client = client;
 
-    public SecretManagerOperations(SecretManagerClient client)
+    private readonly float DELAY_SECONDS = 0.5f;
+
+    /// <summary>
+    /// ユーザーからの入力を読み取る
+    /// </summary>
+    private string? ReadUserInput(string variableName)
     {
-        _client = client;
+        Console.Write($"{variableName}: ");
+        string? value = Console.ReadLine()?.Trim();
+        return value;
+    }
+
+    /// <summary>
+    /// タグを表示用文字列に変換する
+    /// </summary>
+    private string FormatTags(List<string>? tags)
+    {
+        if (tags is null)
+        {
+            return "(null)";
+        }
+
+        return string.Join(", ", tags);
     }
 
     /// <summary>
     /// ユーザーに操作メニューを表示し、選択された操作を実行する
     /// </summary>
-    public async Task RunInteractiveMenuAsync()
+    /// <returns>ゾーン選択に戻る場合は true、それ以外は false。</returns>
+    public async Task<bool> RunInteractiveMenuAsync()
     {
         Console.WriteLine("\n実行する操作を選択してください:");
         Console.WriteLine("1. Vaultを作成");
@@ -28,19 +51,14 @@ public class SecretManagerOperations
         Console.WriteLine("7. Secret一覧を取得");
         Console.WriteLine("8. Secretを削除");
         Console.WriteLine("9. Secretをアンベール");
-        Console.Write("選択 (1 ~ 9 から入力): ");
-        var choice = Console.ReadLine();
+        Console.WriteLine("0. ゾーン選択に戻る");
+        Console.WriteLine("---------------------");
+        string? choice = ReadUserInput("選択 (0 ~ 9 から入力)");
 
-        await ExecuteOperationAsync(choice ?? string.Empty);
-    }
-
-    /// <summary>
-    /// 選択された操作を実行する
-    /// </summary>
-    private async Task ExecuteOperationAsync(string choice)
-    {
         switch (choice)
         {
+            case "0":
+                return true;
             case "1":
                 await CreateVaultAsync();
                 break;
@@ -72,6 +90,8 @@ public class SecretManagerOperations
                 Console.WriteLine("無効な番号が選択されました。");
                 break;
         }
+
+        return false;
     }
 
     /// <summary>
@@ -79,17 +99,36 @@ public class SecretManagerOperations
     /// </summary>
     private async Task ListVaultsAsync()
     {
-        var vaults = await _client.Secretmanager.Vaults.GetAsync();
-        Console.WriteLine("Vault一覧:");
-        if (vaults?.Vaults == null || vaults.Vaults.Count == 0)
+        PaginatedVaultList? response = await _client.Secretmanager.Vaults.GetAsync(
+        x =>
         {
-            Console.WriteLine("Vaultがありません。");
+            x.QueryParameters.Count = 10;
+            x.QueryParameters.From = 0;
+        });
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS)); // ログの可読性のため少し待機
+        Console.WriteLine();
+
+        Console.WriteLine($"Count: {response.Count}");
+        Console.WriteLine($"From: {response.From}");
+        Console.WriteLine($"Total: {response.Total}");
+        Console.WriteLine($"IsOk: {response.IsOk}");
+        Console.WriteLine($"Vaults:");
+        if (response?.Vaults == null || response.Vaults.Count == 0)
+        {
+            Console.WriteLine("- (null)");
             return;
         }
 
-        foreach (var vault in vaults.Vaults)
+        foreach (Vault vault in response.Vaults)
         {
-            Console.WriteLine($"- {vault.ID}: {vault.Name}");
+            Console.WriteLine($"- ID: {vault.ID}");
+            Console.WriteLine($"  Name: {vault.Name}");
+            Console.WriteLine($"  Description: {vault.Description}");
+            Console.WriteLine($"  KmsKeyID: {vault.KmsKeyID}");
+            Console.WriteLine($"  CreatedAt: {vault.CreatedAt}");
+            Console.WriteLine($"  ModifiedAt: {vault.ModifiedAt}");
+            Console.WriteLine($"  Tags: {FormatTags(vault.Tags)}");
         }
     }
 
@@ -98,19 +137,34 @@ public class SecretManagerOperations
     /// </summary>
     private async Task CreateVaultAsync()
     {
-        var body = new WrappedCreateVault
+        string? kmsKeyId = ReadUserInput("KMS Key IDを入力してください");
+        string? vaultName = ReadUserInput("Vault 名を入力してください");
+        string? vaultDescription = ReadUserInput("Vault 説明を入力してください");
+
+        WrappedCreateVaultRequest body = new WrappedCreateVaultRequest
         {
-            Vault = new CreateVault
+            Vault = new CreateVaultRequest
             {
-                Name = "<YOUR_VAULT_NAME>",
-                Description = "<YOUR_VAULT_DESCRIPTION>",
-                KmsKeyID = "<YOUR_KMS_KEY_ID>",
+                Name = vaultName,
+                Description = vaultDescription,
+                KmsKeyID = kmsKeyId,
                 Tags = new List<string> { "sample" }
             }
         };
-        var vault = await _client.Secretmanager.Vaults.PostAsync(body);
-        Console.WriteLine("作成されたVault:");
-        Console.WriteLine($"- {vault?.Vault?.ID}: {vault?.Vault?.Name}");
+
+        WrappedCreateVault? response = await _client.Secretmanager.Vaults.PostAsync(body);
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS)); // ログの可読性のため少し待機
+        Console.WriteLine();
+
+        Console.WriteLine($"IsOk: {response.IsOk}");
+        Console.WriteLine($"Vault:");
+        Console.WriteLine($"  ID: {response.Vault.ID}");
+        Console.WriteLine($"  Name: {response.Vault.Name}");
+        Console.WriteLine($"  Description: {response.Vault.Description}");
+        Console.WriteLine($"  KmsKeyID: {response.Vault.KmsKeyID}");
+        Console.WriteLine($"  CreatedAt: {response.Vault.CreatedAt}");
+        Console.WriteLine($"  ModifiedAt: {response.Vault.ModifiedAt}");
+        Console.WriteLine($"  Tags: {FormatTags(response.Vault.Tags)}");
     }
 
     /// <summary>
@@ -118,19 +172,21 @@ public class SecretManagerOperations
     /// </summary>
     private async Task GetVaultDetailsAsync()
     {
-        Console.Write("詳細を取得するVault IDを入力してください: ");
-        var vaultId = Console.ReadLine();
-        if (string.IsNullOrWhiteSpace(vaultId))
-        {
-            Console.WriteLine("Vault IDが入力されていません。");
-            return;
-        }
+        string? vaultId = ReadUserInput("詳細を取得するVault IDを入力してください");
 
-        var vault = await _client.Secretmanager.Vaults[vaultId].GetAsync();
-        Console.WriteLine("Vault詳細:");
-        Console.WriteLine($"ID: {vault?.Vault?.ID}");
-        Console.WriteLine($"Name: {vault?.Vault?.Name}");
-        Console.WriteLine($"Description: {vault?.Vault?.Description}");
+        WrappedVault? response = await _client.Secretmanager.Vaults[vaultId].GetAsync();
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS)); // ログの可読性のため少し待機
+        Console.WriteLine();
+
+        Console.WriteLine($"IsOk: {response.IsOk}");
+        Console.WriteLine($"Vault:");
+        Console.WriteLine($"  ID: {response.Vault.ID}");
+        Console.WriteLine($"  Name: {response.Vault.Name}");
+        Console.WriteLine($"  Description: {response.Vault.Description}");
+        Console.WriteLine($"  KmsKeyID: {response.Vault.KmsKeyID}");
+        Console.WriteLine($"  CreatedAt: {response.Vault.CreatedAt}");
+        Console.WriteLine($"  ModifiedAt: {response.Vault.ModifiedAt}");
+        Console.WriteLine($"  Tags: {FormatTags(response.Vault.Tags)}");
     }
 
     /// <summary>
@@ -138,26 +194,32 @@ public class SecretManagerOperations
     /// </summary>
     private async Task UpdateVaultAsync()
     {
-        Console.Write("更新するVault IDを入力してください: ");
-        var vaultId = Console.ReadLine();
-        if (string.IsNullOrWhiteSpace(vaultId))
-        {
-            Console.WriteLine("Vault IDが入力されていません。");
-            return;
-        }
+        string? vaultId = ReadUserInput("更新するVault IDを入力してください");
+        string? vaultName = ReadUserInput("更新後のVault 名を入力してください");
+        string? vaultDescription = ReadUserInput("更新後のVault 説明を入力してください");
 
-        var body = new WrappedVault
+        WrappedVaultRequest body = new WrappedVaultRequest
         {
-            Vault = new Vault
+            Vault = new VaultRequest
             {
-                Name = "<YOUR_UPDATED_VAULT_NAME>",
-                Description = "<YOUR_UPDATED_VAULT_DESCRIPTION>",
+                Name = vaultName,
+                Description = vaultDescription,
                 Tags = new List<string> { "updated" }
             }
         };
-        var vault = await _client.Secretmanager.Vaults[vaultId].PutAsync(body);
-        Console.WriteLine("更新したVault:");
-        Console.WriteLine($"- {vault?.Vault?.ID}: {vault?.Vault?.Name}");
+        WrappedVault? response = await _client.Secretmanager.Vaults[vaultId].PutAsync(body);
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS)); // ログの可読性のため少し待機
+        Console.WriteLine();
+
+        Console.WriteLine($"IsOk: {response.IsOk}");
+        Console.WriteLine($"Vault:");
+        Console.WriteLine($"  ID: {response.Vault.ID}");
+        Console.WriteLine($"  Name: {response.Vault.Name}");
+        Console.WriteLine($"  Description: {response.Vault.Description}");
+        Console.WriteLine($"  KmsKeyID: {response.Vault.KmsKeyID}");
+        Console.WriteLine($"  CreatedAt: {response.Vault.CreatedAt}");
+        Console.WriteLine($"  ModifiedAt: {response.Vault.ModifiedAt}");
+        Console.WriteLine($"  Tags: {FormatTags(response.Vault.Tags)}");
     }
 
     /// <summary>
@@ -165,15 +227,13 @@ public class SecretManagerOperations
     /// </summary>
     private async Task DeleteVaultAsync()
     {
-        Console.Write("削除するVault IDを入力してください: ");
-        var vaultId = Console.ReadLine();
-        if (string.IsNullOrWhiteSpace(vaultId))
-        {
-            Console.WriteLine("Vault IDが入力されていません。");
-            return;
-        }
+        string? vaultId = ReadUserInput("削除するVault IDを入力してください");
 
         await _client.Secretmanager.Vaults[vaultId].DeleteAsync();
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS)); // ログの可読性のため少し待機
+        Console.WriteLine();
+
+        Console.WriteLine("Vaultを削除しました。(レスポンスボディ無し)");
     }
 
     /// <summary>
@@ -181,25 +241,33 @@ public class SecretManagerOperations
     /// </summary>
     private async Task ListSecretsAsync()
     {
-        Console.Write("Secret一覧を取得するVault IDを入力してください: ");
-        var vaultId = Console.ReadLine();
-        if (string.IsNullOrWhiteSpace(vaultId))
+        string? vaultId = ReadUserInput("Secret一覧を取得するVault IDを入力してください");
+
+        PaginatedSecretResponseList? response = await _client.Secretmanager.Vaults[vaultId].Secrets.GetAsync(
+            x =>
+            {
+                x.QueryParameters.Count = 10;
+                x.QueryParameters.From = 0;
+            });
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS)); // ログの可読性のため少し待機
+        Console.WriteLine();
+
+        Console.WriteLine($"Count: {response.Count}");
+        Console.WriteLine($"From: {response.From}");
+        Console.WriteLine($"Total: {response.Total}");
+        Console.WriteLine($"IsOk: {response.IsOk}");
+        Console.WriteLine($"Secrets:");
+        if (response?.Secrets == null || response.Secrets.Count == 0)
         {
-            Console.WriteLine("Vault IDが入力されていません。");
+            Console.WriteLine("- (null)");
             return;
         }
 
-        var secrets = await _client.Secretmanager.Vaults[vaultId].Secrets.GetAsync();
-        Console.WriteLine("Secret一覧:");
-        if (secrets?.Secrets == null || secrets.Secrets.Count == 0)
+        foreach (SecretResponse secret in response.Secrets)
         {
-            Console.WriteLine("Secretがありません。");
-            return;
-        }
-
-        foreach (var secret in secrets.Secrets)
-        {
-            Console.WriteLine($"- {secret.Name}: {secret.LatestVersion}");
+            Console.WriteLine($"- Name: {secret.Name}");
+            Console.WriteLine($"  LatestVersion: {secret.LatestVersion}");
         }
     }
 
@@ -208,25 +276,27 @@ public class SecretManagerOperations
     /// </summary>
     private async Task CreateSecretAsync()
     {
-        Console.Write("Secretを作成するVault IDを入力してください: ");
-        var vaultId = Console.ReadLine();
-        if (string.IsNullOrWhiteSpace(vaultId))
-        {
-            Console.WriteLine("Vault IDが入力されていません。");
-            return;
-        }
+        string? vaultId = ReadUserInput("Secretを作成するVault IDを入力してください");
+        string? secretName = ReadUserInput("作成するSecret名を入力してください");
+        string? secretValue = ReadUserInput("作成するSecret値を入力してください");
 
-        var body = new WrappedCreateSecret
+        WrappedCreateSecretRequest body = new WrappedCreateSecretRequest
         {
-            Secret = new CreateSecret
+            Secret = new CreateSecretRequest
             {
-                Name = "<YOUR_SECRET_NAME>",
-                Value = "<YOUR_SECRET_VALUE>"
+                Name = secretName,
+                Value = secretValue
             }
         };
-        var secret = await _client.Secretmanager.Vaults[vaultId].Secrets.PostAsync(body);
-        Console.WriteLine("作成されたSecret:");
-        Console.WriteLine($"- {secret?.Secret?.Name}: {secret?.Secret?.LatestVersion}");
+
+        WrappedCreateSecretResponse? response = await _client.Secretmanager.Vaults[vaultId].Secrets.PostAsync(body);
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS)); // ログの可読性のため少し待機
+        Console.WriteLine();
+
+        Console.WriteLine($"IsOk: {response.IsOk}");
+        Console.WriteLine($"Secret:");
+        Console.WriteLine($"  Name: {response?.Secret?.Name}");
+        Console.WriteLine($"  LatestVersion: {response?.Secret?.LatestVersion}");
     }
 
     /// <summary>
@@ -234,30 +304,22 @@ public class SecretManagerOperations
     /// </summary>
     private async Task DeleteSecretAsync()
     {
-        Console.Write("Secretを削除するVault IDを入力してください: ");
-        var vaultId = Console.ReadLine();
-        if (string.IsNullOrWhiteSpace(vaultId))
-        {
-            Console.WriteLine("Vault IDが入力されていません。");
-            return;
-        }
+        string? vaultId = ReadUserInput("Secretを削除するVault IDを入力してください");
+        string? secretName = ReadUserInput("削除するSecret名を入力してください");
 
-        Console.Write("削除するSecret名を入力してください: ");
-        var secretName = Console.ReadLine();
-        if (string.IsNullOrWhiteSpace(secretName))
+        WrappedDeleteSecretRequest body = new WrappedDeleteSecretRequest
         {
-            Console.WriteLine("Secret名が入力されていません。");
-            return;
-        }
-
-        var body = new WrappedDeleteSecret
-        {
-            Secret = new DeleteSecret
+            Secret = new WrappedDeleteSecretRequest_Secret
             {
                 Name = secretName
             }
         };
+
         await _client.Secretmanager.Vaults[vaultId].Secrets.DeleteAsync(body);
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS)); // ログの可読性のため少し待機
+        Console.WriteLine();
+
+        Console.WriteLine("Secretを削除しました。(レスポンスボディ無し)");
     }
 
     /// <summary>
@@ -265,40 +327,32 @@ public class SecretManagerOperations
     /// </summary>
     private async Task UnveilSecretAsync()
     {
-        Console.Write("SecretをアンベールするVault IDを入力してください: ");
-        var vaultId = Console.ReadLine();
-        if (string.IsNullOrWhiteSpace(vaultId))
-        {
-            Console.WriteLine("Vault IDが入力されていません。");
-            return;
-        }
-
-        Console.Write("アンベールするSecret名を入力してください: ");
-        var secretName = Console.ReadLine();
-        if (string.IsNullOrWhiteSpace(secretName))
-        {
-            Console.WriteLine("Secret名が入力されていません。");
-            return;
-        }
-
-        Console.Write("バージョンを入力してください (省略可): ");
-        var versionInput = Console.ReadLine();
+        string? vaultId = ReadUserInput("SecretをアンベールするVault IDを入力してください");
+        string? secretName = ReadUserInput("アンベールするSecret名を入力してください");
+        string? versionInput = ReadUserInput("バージョンを入力してください (省略可)");
         int? version = null;
-        if (int.TryParse(versionInput, out var parsedVersion))
+        if (int.TryParse(versionInput, out int parsedVersion))
         {
             version = parsedVersion;
         }
 
-        var body = new WrappedUnvail
+        WrappedUnveilRequest body = new WrappedUnveilRequest
         {
-            Secret = new Unvail
+            Secret = new UnveilRequest
             {
                 Name = secretName,
                 Version = version
             }
         };
-        var unveiled = await _client.Secretmanager.Vaults[vaultId].Secrets.Unveil.PostAsync(body);
-        Console.WriteLine("アンベールしたSecret:");
-        Console.WriteLine($"- {unveiled?.Secret?.Name}: {unveiled?.Secret?.Value}");
+
+        WrappedUnveilResponse? response = await _client.Secretmanager.Vaults[vaultId].Secrets.Unveil.PostAsync(body);
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS)); // ログの可読性のため少し待機
+        Console.WriteLine();
+
+        Console.WriteLine($"IsOk: {response.IsOk}");
+        Console.WriteLine($"Secret:");
+        Console.WriteLine($"  Name: {response.Secret.Name}");
+        Console.WriteLine($"  Value: {response.Secret.Value}");
+        Console.WriteLine($"  Version: {response.Secret.Version}");
     }
 }

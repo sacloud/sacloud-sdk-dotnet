@@ -33,7 +33,7 @@ public class VaultTests
     {
         IParseNode? parseNode = null;
 
-        Assert.Throws<ArgumentNullException>(() => Vault.CreateFromDiscriminatorValue(parseNode!));
+        Assert.Throws<ArgumentNullException>(() => Vault.CreateFromDiscriminatorValue(parseNode));
     }
 
     /// <summary>
@@ -64,8 +64,9 @@ public class VaultTests
     public void Vault_Serialize_WithNullWriter_ThrowsArgumentNullException()
     {
         var model = new Vault();
+        ISerializationWriter? writer = null;
 
-        Assert.Throws<ArgumentNullException>(() => model.Serialize(null!));
+        Assert.Throws<ArgumentNullException>(() => model.Serialize(writer));
     }
 
     /// <summary>
@@ -78,8 +79,10 @@ public class VaultTests
         var deserializers = model.GetFieldDeserializers();
         var parseNode = Substitute.For<IParseNode>();
 
-        parseNode.GetDateTimeOffsetValue().Returns(DateTimeOffset.Now);
+        var createdAt = new DateTimeOffset(2024, 1, 2, 3, 4, 5, TimeSpan.Zero);
+        parseNode.GetDateTimeOffsetValue().Returns(createdAt);
         deserializers["CreatedAt"](parseNode);
+        Assert.Equal(createdAt, model.CreatedAt);
 
         parseNode.GetStringValue().Returns("test-description");
         deserializers["Description"](parseNode);
@@ -87,12 +90,16 @@ public class VaultTests
 
         parseNode.GetStringValue().Returns("test-id");
         deserializers["ID"](parseNode);
+        Assert.Equal("test-id", model.ID);
 
         parseNode.GetStringValue().Returns("test-kms-key-id");
         deserializers["KmsKeyID"](parseNode);
+        Assert.Equal("test-kms-key-id", model.KmsKeyID);
 
-        parseNode.GetDateTimeOffsetValue().Returns(DateTimeOffset.Now);
+        var modifiedAt = new DateTimeOffset(2024, 1, 3, 4, 5, 6, TimeSpan.FromHours(9));
+        parseNode.GetDateTimeOffsetValue().Returns(modifiedAt);
         deserializers["ModifiedAt"](parseNode);
+        Assert.Equal(modifiedAt, model.ModifiedAt);
 
         parseNode.GetStringValue().Returns("test-name");
         deserializers["Name"](parseNode);
@@ -102,7 +109,7 @@ public class VaultTests
         parseNode.GetCollectionOfPrimitiveValues<string>().Returns(tagsList);
         deserializers["Tags"](parseNode);
         Assert.NotNull(model.Tags);
-        Assert.Equal(2, model.Tags.Count);
+        Assert.Equal(tagsList, model.Tags);
     }
 
     /// <summary>
@@ -113,7 +120,9 @@ public class VaultTests
     {
         var originalModel = new Vault
         {
+            CreatedAt = new DateTimeOffset(2024, 1, 2, 3, 4, 5, TimeSpan.Zero),
             Description = "test-description",
+            ModifiedAt = new DateTimeOffset(2024, 1, 3, 4, 5, 6, TimeSpan.FromHours(9)),
             Name = "test-name",
             Tags = new List<string> { "tag1", "tag2" }
         };
@@ -130,10 +139,14 @@ public class VaultTests
         var deserializedModel = parseNode.GetObjectValue(Vault.CreateFromDiscriminatorValue);
 
         Assert.NotNull(deserializedModel);
+        Assert.Equal(originalModel.CreatedAt, deserializedModel.CreatedAt);
+        Assert.Equal(originalModel.CreatedAt?.Offset, deserializedModel.CreatedAt?.Offset);
         Assert.Equal(originalModel.Description, deserializedModel.Description);
+        Assert.Equal(originalModel.ModifiedAt, deserializedModel.ModifiedAt);
+        Assert.Equal(originalModel.ModifiedAt?.Offset, deserializedModel.ModifiedAt?.Offset);
         Assert.Equal(originalModel.Name, deserializedModel.Name);
         Assert.NotNull(deserializedModel.Tags);
-        Assert.Equal(2, deserializedModel.Tags.Count);
+        Assert.Equal(originalModel.Tags, deserializedModel.Tags);
     }
 
     /// <summary>
@@ -161,8 +174,9 @@ public class VaultTests
         var deserializedModel = parseNode.GetObjectValue(Vault.CreateFromDiscriminatorValue);
 
         Assert.NotNull(deserializedModel);
-        Assert.True(deserializedModel.AdditionalData.ContainsKey("custom_field_1"));
-        Assert.True(deserializedModel.AdditionalData.ContainsKey("custom_field_2"));
+        Assert.Equal("test-name", deserializedModel.Name);
+        Assert.Equal("custom_value_1", deserializedModel.AdditionalData["custom_field_1"].ToString());
+        Assert.Equal("42", deserializedModel.AdditionalData["custom_field_2"].ToString());
     }
 
     /// <summary>
@@ -179,8 +193,10 @@ public class VaultTests
         var model = parseNode.GetObjectValue(Vault.CreateFromDiscriminatorValue);
 
         Assert.NotNull(model);
-        Assert.Equal(DateTimeOffset.Parse("2024-01-02T03:04:05Z"), model.CreatedAt);
-        Assert.Equal(DateTimeOffset.Parse("2024-01-03T04:05:06+09:00"), model.ModifiedAt);
+        Assert.Equal(new DateTimeOffset(2024, 1, 2, 3, 4, 5, TimeSpan.Zero), model.CreatedAt);
+        Assert.Equal(TimeSpan.Zero, model.CreatedAt?.Offset);
+        Assert.Equal(new DateTimeOffset(2024, 1, 3, 4, 5, 6, TimeSpan.FromHours(9)), model.ModifiedAt);
+        Assert.Equal(TimeSpan.FromHours(9), model.ModifiedAt?.Offset);
         Assert.Equal("test-vault", model.Name);
     }
 }

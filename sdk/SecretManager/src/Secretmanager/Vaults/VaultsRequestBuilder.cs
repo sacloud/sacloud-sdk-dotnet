@@ -43,7 +43,7 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
         /// <param name="loggerFactory">The logger factory to use for logging.</param>
-        public VaultsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter, ILoggerFactory loggerFactory = null) : base(requestAdapter, "{+baseurl}/secretmanager/vaults", pathParameters)
+        public VaultsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter, ILoggerFactory loggerFactory = null) : base(requestAdapter, "{+baseurl}/secretmanager/vaults{?Count*,From*}", pathParameters)
         {
             _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
             _logger = _loggerFactory.CreateLogger<VaultsRequestBuilder>();
@@ -54,7 +54,7 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
         /// <param name="loggerFactory">The logger factory to use for logging.</param>
-        public VaultsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter, ILoggerFactory loggerFactory = null) : base(requestAdapter, "{+baseurl}/secretmanager/vaults", rawUrl)
+        public VaultsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter, ILoggerFactory loggerFactory = null) : base(requestAdapter, "{+baseurl}/secretmanager/vaults{?Count*,From*}", rawUrl)
         {
             _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
             _logger = _loggerFactory.CreateLogger<VaultsRequestBuilder>();
@@ -64,11 +64,11 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public async Task<global::Sacloud.Sdk.SecretManager.Models.PaginatedVaultList?> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::Sacloud.Sdk.SecretManager.Models.PaginatedVaultList?> GetAsync(Action<RequestConfiguration<global::Sacloud.Sdk.SecretManager.Secretmanager.Vaults.VaultsRequestBuilder.VaultsRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #nullable restore
 #else
-        public async Task<global::Sacloud.Sdk.SecretManager.Models.PaginatedVaultList> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::Sacloud.Sdk.SecretManager.Models.PaginatedVaultList> GetAsync(Action<RequestConfiguration<global::Sacloud.Sdk.SecretManager.Secretmanager.Vaults.VaultsRequestBuilder.VaultsRequestBuilderGetQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
             _logger?.LogInformation("Vault一覧取得を開始します。 {StartTime}", DateTime.UtcNow.ToString("o"));
@@ -103,11 +103,11 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedCreateVault?> PostAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedCreateVault body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedCreateVault?> PostAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedCreateVaultRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #nullable restore
 #else
-        public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedCreateVault> PostAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedCreateVault body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedCreateVault> PostAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedCreateVaultRequest body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
             RequestParameterValidator.ValidateRequestBody(body, _logger);
@@ -141,11 +141,11 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::Sacloud.Sdk.SecretManager.Secretmanager.Vaults.VaultsRequestBuilder.VaultsRequestBuilderGetQueryParameters>>? requestConfiguration = default)
         {
 #nullable restore
 #else
-        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::Sacloud.Sdk.SecretManager.Secretmanager.Vaults.VaultsRequestBuilder.VaultsRequestBuilderGetQueryParameters>> requestConfiguration = default)
         {
 #endif
             var requestInfo = new RequestInformation(Method.GET, UrlTemplate, PathParameters);
@@ -158,11 +158,11 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public RequestInformation ToPostRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedCreateVault body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        public RequestInformation ToPostRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedCreateVaultRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
         {
 #nullable restore
 #else
-        public RequestInformation ToPostRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedCreateVault body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        public RequestInformation ToPostRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedCreateVaultRequest body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
         {
 #endif
             if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
@@ -180,6 +180,16 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults
         public global::Sacloud.Sdk.SecretManager.Secretmanager.Vaults.VaultsRequestBuilder WithUrl(string rawUrl)
         {
             return new global::Sacloud.Sdk.SecretManager.Secretmanager.Vaults.VaultsRequestBuilder(rawUrl, RequestAdapter, _loggerFactory);
+        }
+        [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
+        #pragma warning disable CS1591
+        public partial class VaultsRequestBuilderGetQueryParameters 
+        #pragma warning restore CS1591
+        {
+            /// <summary>Number of results to return per page.</summary>
+            public int? Count { get; set; }
+            /// <summary>The initial index from which to return the results.</summary>
+            public int? From { get; set; }
         }
     }
 }

@@ -27,7 +27,11 @@ namespace Sacloud.Sdk.SecretManager
             /// <summary>
             /// 東京第2ゾーン
             /// </summary>
-            Tk1b
+            Tk1b,
+            /// <summary>
+            /// 石狩第3ゾーン
+            /// </summary>
+            Is1c
         }
         /// <summary>
         /// 設定とロジックを分離するため、ゾーンごとのAPIエンドポイントURLを管理する辞書として分離
@@ -37,6 +41,7 @@ namespace Sacloud.Sdk.SecretManager
             {
                 { SakuraCloudZone.Is1a, "https://secure.sakura.ad.jp/cloud/zone/is1a/api/cloud/1.1" },
                 { SakuraCloudZone.Is1b, "https://secure.sakura.ad.jp/cloud/zone/is1b/api/cloud/1.1" },
+                { SakuraCloudZone.Is1c, "https://secure.sakura.ad.jp/cloud/zone/is1c/api/cloud/1.1" },
                 { SakuraCloudZone.Tk1a, "https://secure.sakura.ad.jp/cloud/zone/tk1a/api/cloud/1.1" },
                 { SakuraCloudZone.Tk1b, "https://secure.sakura.ad.jp/cloud/zone/tk1b/api/cloud/1.1" }
             };
@@ -45,7 +50,7 @@ namespace Sacloud.Sdk.SecretManager
         /// Kiotaによる自動生成クラスの上書きを避けつつ、ゾーンごとにAPIエンドポイントURLを自動設定する拡張コンストラクタです。
         /// </summary>
         /// <param name="requestAdapter">リクエストアダプター</param>
-        /// <param name="zone">サクラクラウドのゾーン（Is1a, Is1b, Tk1a, Tk1b）</param>
+        /// <param name="zone">サクラクラウドのゾーン（Is1a, Is1b, Is1c, Tk1a, Tk1b）</param>
         /// <exception cref="ArgumentOutOfRangeException">未対応のゾーンが指定された場合</exception>
         /// <exception cref="ArgumentNullException">requestAdapterがnullの場合に発生します</exception>
         /// <param name="loggerFactory">The logger factory to use for creating loggers.</param>

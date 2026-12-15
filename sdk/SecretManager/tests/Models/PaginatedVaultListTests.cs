@@ -32,7 +32,7 @@ public class PaginatedVaultListTests
     {
         IParseNode? parseNode = null;
 
-        Assert.Throws<ArgumentNullException>(() => PaginatedVaultList.CreateFromDiscriminatorValue(parseNode!));
+        Assert.Throws<ArgumentNullException>(() => PaginatedVaultList.CreateFromDiscriminatorValue(parseNode));
     }
 
     /// <summary>
@@ -46,9 +46,10 @@ public class PaginatedVaultListTests
         var deserializers = model.GetFieldDeserializers();
 
         Assert.NotNull(deserializers);
-        Assert.Equal(4, deserializers.Count);
+        Assert.Equal(5, deserializers.Count);
         Assert.True(deserializers.ContainsKey("Count"));
         Assert.True(deserializers.ContainsKey("From"));
+        Assert.True(deserializers.ContainsKey("is_ok"));
         Assert.True(deserializers.ContainsKey("Total"));
         Assert.True(deserializers.ContainsKey("Vaults"));
     }
@@ -60,8 +61,9 @@ public class PaginatedVaultListTests
     public void PaginatedVaultList_Serialize_WithNullWriter_ThrowsArgumentNullException()
     {
         var model = new PaginatedVaultList();
+        ISerializationWriter? writer = null;
 
-        Assert.Throws<ArgumentNullException>(() => model.Serialize(null!));
+        Assert.Throws<ArgumentNullException>(() => model.Serialize(writer));
     }
 
     /// <summary>
@@ -82,6 +84,10 @@ public class PaginatedVaultListTests
         deserializers["From"](parseNode);
         Assert.Equal(0, model.From);
 
+        parseNode.GetBoolValue().Returns(true);
+        deserializers["is_ok"](parseNode);
+        Assert.Equal(true, model.IsOk);
+
         parseNode.GetIntValue().Returns(100);
         deserializers["Total"](parseNode);
         Assert.Equal(100, model.Total);
@@ -89,8 +95,10 @@ public class PaginatedVaultListTests
         var vaultsList = new List<Vault> { new Vault { Name = "test-vault" } };
         parseNode.GetCollectionOfObjectValues(Arg.Any<ParsableFactory<Vault>>()).Returns(vaultsList);
         deserializers["Vaults"](parseNode);
+
         Assert.NotNull(model.Vaults);
-        Assert.Single(model.Vaults);
+        var vault = Assert.Single(model.Vaults);
+        Assert.Equal("test-vault", vault.Name);
     }
 
     /// <summary>
@@ -103,6 +111,7 @@ public class PaginatedVaultListTests
         {
             Count = 10,
             From = 0,
+            IsOk = true,
             Total = 100,
             Vaults = new List<Vault>
             {
@@ -123,11 +132,14 @@ public class PaginatedVaultListTests
         var deserializedModel = parseNode.GetObjectValue(PaginatedVaultList.CreateFromDiscriminatorValue);
 
         Assert.NotNull(deserializedModel);
-        Assert.Equal(originalModel.Count, deserializedModel.Count);
-        Assert.Equal(originalModel.From, deserializedModel.From);
-        Assert.Equal(originalModel.Total, deserializedModel.Total);
+        Assert.Equal(10, deserializedModel.Count);
+        Assert.Equal(0, deserializedModel.From);
+        Assert.Equal(true, deserializedModel.IsOk);
+        Assert.Equal(100, deserializedModel.Total);
         Assert.NotNull(deserializedModel.Vaults);
         Assert.Equal(2, deserializedModel.Vaults.Count);
+        Assert.Equal("test-vault-1", deserializedModel.Vaults[0].Name);
+        Assert.Equal("test-vault-2", deserializedModel.Vaults[1].Name);
     }
 
     /// <summary>
@@ -138,7 +150,8 @@ public class PaginatedVaultListTests
     {
         var originalModel = new PaginatedVaultList
         {
-            Count = 10
+            Count = 10,
+            IsOk = true
         };
         originalModel.AdditionalData.Add("custom_field_1", "custom_value_1");
         originalModel.AdditionalData.Add("custom_field_2", 42);
@@ -155,7 +168,9 @@ public class PaginatedVaultListTests
         var deserializedModel = parseNode.GetObjectValue(PaginatedVaultList.CreateFromDiscriminatorValue);
 
         Assert.NotNull(deserializedModel);
-        Assert.True(deserializedModel.AdditionalData.ContainsKey("custom_field_1"));
-        Assert.True(deserializedModel.AdditionalData.ContainsKey("custom_field_2"));
+        Assert.Equal(10, deserializedModel.Count);
+        Assert.Equal(true, deserializedModel.IsOk);
+        Assert.Equal("custom_value_1", deserializedModel.AdditionalData["custom_field_1"]);
+        Assert.Equal("42", deserializedModel.AdditionalData["custom_field_2"].ToString());
     }
 }

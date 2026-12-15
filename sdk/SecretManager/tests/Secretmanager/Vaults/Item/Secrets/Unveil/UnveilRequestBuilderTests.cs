@@ -68,19 +68,19 @@ public class UnveilRequestBuilderTests
             { "resource_id", "vault-id" }
         };
         var builder = new UnveilRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedUnvail
+        var body = new WrappedUnveilRequest
         {
-            Secret = new Unvail
+            Secret = new UnveilRequest
             {
                 Name = "test-secret",
                 Version = 1
             }
         };
-        var expectedResponse = new WrappedUnvail();
+        var expectedResponse = new WrappedUnveilResponse();
 
         requestAdapter.SendAsync(
             Arg.Any<RequestInformation>(),
-            Arg.Any<ParsableFactory<WrappedUnvail>>(),
+            Arg.Any<ParsableFactory<WrappedUnveilResponse>>(),
             Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
             Arg.Any<CancellationToken>()
         ).Returns(expectedResponse);
@@ -89,7 +89,7 @@ public class UnveilRequestBuilderTests
 
         await requestAdapter.Received(1).SendAsync(
             Arg.Any<RequestInformation>(),
-            Arg.Any<ParsableFactory<WrappedUnvail>>(),
+            Arg.Any<ParsableFactory<WrappedUnveilResponse>>(),
             Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
             Arg.Any<CancellationToken>()
         );
@@ -130,9 +130,9 @@ public class UnveilRequestBuilderTests
             { "resource_id", "vault-id" }
         };
         var builder = new UnveilRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedUnvail
+        var body = new WrappedUnveilRequest
         {
-            Secret = new Unvail
+            Secret = new UnveilRequest
             {
                 Name = "test-secret",
                 Version = 1
@@ -142,10 +142,10 @@ public class UnveilRequestBuilderTests
 
         requestAdapter.SendAsync(
             Arg.Any<RequestInformation>(),
-            Arg.Any<ParsableFactory<WrappedUnvail>>(),
+            Arg.Any<ParsableFactory<WrappedUnveilResponse>>(),
             Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
             Arg.Any<CancellationToken>()
-        ).Returns(System.Threading.Tasks.Task.FromException<WrappedUnvail?>(expectedException));
+        ).Returns(System.Threading.Tasks.Task.FromException<WrappedUnveilResponse?>(expectedException));
 
         await Assert.ThrowsAsync<ApiError>(async () => await builder.PostAsync(body));
 
@@ -171,9 +171,9 @@ public class UnveilRequestBuilderTests
             { "resource_id", "vault-id" }
         };
         var builder = new UnveilRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedUnvail
+        var body = new WrappedUnveilRequest
         {
-            Secret = new Unvail
+            Secret = new UnveilRequest
             {
                 Name = "test-secret",
                 Version = 1
@@ -183,10 +183,10 @@ public class UnveilRequestBuilderTests
 
         requestAdapter.SendAsync(
             Arg.Any<RequestInformation>(),
-            Arg.Any<ParsableFactory<WrappedUnvail>>(),
+            Arg.Any<ParsableFactory<WrappedUnveilResponse>>(),
             Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
             Arg.Any<CancellationToken>()
-        ).Returns(System.Threading.Tasks.Task.FromException<WrappedUnvail?>(expectedException));
+        ).Returns(System.Threading.Tasks.Task.FromException<WrappedUnveilResponse?>(expectedException));
 
         await Assert.ThrowsAsync<Exception>(async () => await builder.PostAsync(body));
 
@@ -246,16 +246,101 @@ public class UnveilRequestBuilderTests
             { "resource_id", "vault-id" }
         };
         var builder = new UnveilRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedUnvail { Secret = null };
+        var body = new WrappedUnveilRequest { Secret = null };
 
         var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(body));
-
         Assert.Equal("Secretが入力されていません。", exception.Message);
         _mockLogger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
             Arg.Is<object>(state => state.ToString() == "Secretが入力されていません。"),
-            Arg.Any<Exception?>(),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PostAsyncがnullボディでValidationExceptionをスローすることを確認
+    /// </summary>
+    [Fact]
+    public async Task PostAsync_WithNullBody_ThrowsValidationException()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" },
+            { "resource_id", "vault-id" }
+        };
+        var builder = new UnveilRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(null));
+        Assert.Equal("リクエストボディは必須です。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "リクエストボディは必須です。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PostAsyncのSecret.Nameが未入力の場合にValidationExceptionをスローすることを確認
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("　")]
+    public async Task PostAsync_WithInvalidSecretName_ThrowsValidationException(string? name)
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" },
+            { "resource_id", "vault-id" }
+        };
+        var builder = new UnveilRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+        var body = new WrappedUnveilRequest
+        {
+            Secret = new UnveilRequest { Name = name }
+        };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(body));
+        Assert.Contains("Secret.Nameが入力されていません。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "Secret.Nameが入力されていません。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PostAsyncがリソースID未設定時にValidationExceptionをスローすることを確認
+    /// </summary>
+    [Fact]
+    public async Task PostAsync_WithMissingPathParameter_ThrowsValidationException()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" }
+        };
+        var builder = new UnveilRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+        var body = new WrappedUnveilRequest
+        {
+            Secret = new UnveilRequest { Name = "test-secret", Version = null }
+        };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(body));
+        Assert.Equal("リソースIDを入力してください。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "リソースIDを入力してください。"),
+            null,
             Arg.Any<Func<object, Exception?, string>>());
     }
 
