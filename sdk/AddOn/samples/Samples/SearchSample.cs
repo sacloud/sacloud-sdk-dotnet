@@ -1,50 +1,75 @@
-using Microsoft.Kiota.Serialization;
 using Sacloud.Sdk.AddOn.Models;
 
 namespace Sacloud.Sdk.AddOn.Samples.Samples;
 
-public class SearchSample(AddOnClient client)
+public class SearchSample(AddOnClient client) : AbstractSample(client)
 {
-    private readonly AddOnClient _client = client;
-
-    public async Task RunAsync()
+    public async Task CreateAsync()
     {
-        // POST 検索機能リソースの作成
-        var body = new SearchPostRequestBody
-        {
-            Location = SearchPostRequestBody_location.Japaneast,
-            PartitionCount = 1,
-            ReplicaCount = 1,
-            Sku = 1
-        };
+        Console.WriteLine("\nPOST /analytics/search | 検索機能リソースの作成\n");
 
-        var createResponse = await _client.Analytics.Search.PostAsync(body);
-        var resourceGroupName = createResponse.ResourceGroupName;
-        var deploymentName = createResponse.DeploymentName;
-        Console.WriteLine("検索機能リソースの作成情報:");
-        Console.WriteLine($"ResourceGroupName: {createResponse.ResourceGroupName}, DeploymentName: {createResponse.DeploymentName}");
+        var location = ReadEnumInput<SearchPostRequestBody_location>("デプロイ先のリージョン (japaneast)", "デプロイ先のリージョン");
+        var partitionCount = ReadIntInput("パーティション数", "パーティション数");
+        var replicaCount = ReadIntInput("レプリカ数", "レプリカ数");
+        var sku = ReadIntInput("SKU", "SKU");
+        var body = new SearchPostRequestBody { Location = location, PartitionCount = partitionCount, ReplicaCount = replicaCount, Sku = sku };
+        var response = await _client.Analytics.Search.PostAsync(body);
 
-        // GET 検索機能リソース一覧の取得
-        var listResponse = await _client.Analytics.Search.GetAsync();
-        Console.WriteLine("検索機能リソース一覧:");
-        foreach (var resource in listResponse.Resources)
-        {
-            Console.WriteLine($"ResourceGroupName: {resource.Id.ResourceGroupName}, Location: {resource.Id.Location.Name}");
-        }
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
 
-        // GET 指定された検索機能リソースの取得
-        var getResponse = await _client.Analytics.Search[resourceGroupName].GetAsync();
-        var dataJson = await getResponse.Data.SerializeAsJsonStringAsync();
-        Console.WriteLine("指定された検索機能リソース:");
-        Console.WriteLine($"Data: {dataJson}, Url: {getResponse.Url}");
+        Console.WriteLine();
+        PrintPostDeploymentResponse(response);
+    }
 
-        // GET 指定された検索機能リソースのステータス取得
-        var statusResponse = await _client.Analytics.Search.Status[resourceGroupName][deploymentName].GetAsync();
-        Console.WriteLine("指定された検索機能リソースのステータス:");
-        Console.WriteLine($"Id: {statusResponse.Id}, Name: {statusResponse.Name}, ProvisioningState: {statusResponse.Properties?.ProvisioningState}, Timestamp: {statusResponse.Properties?.Timestamp}");
+    public async Task ListAsync()
+    {
+        Console.WriteLine("\nGET /analytics/search | 検索機能リソース一覧の取得\n");
 
-        // DELETE 指定された検索機能リソースの削除
+        var response = await _client.Analytics.Search.GetAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        PrintListResourcesResponse(response);
+    }
+
+    public async Task GetAsync()
+    {
+        Console.WriteLine("\nGET /analytics/search/{resourceGroupName} | 検索機能リソースの取得\n");
+
+        var resourceGroupName = ReadRequiredInput("リソースグループ名");
+        var response = await _client.Analytics.Search[resourceGroupName].GetAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        await PrintGetResourceResponseAsync(response);
+    }
+
+    public async Task GetStatusAsync()
+    {
+        Console.WriteLine("\nGET /analytics/search/status/{resourceGroupName}/{deploymentName} | 検索機能リソースのステータス取得\n");
+
+        var resourceGroupName = ReadRequiredInput("リソースグループ名");
+        var deploymentName = ReadRequiredInput("デプロイメント名");
+        var response = await _client.Analytics.Search.Status[resourceGroupName][deploymentName].GetAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        PrintDeploymentStatus(response);
+    }
+
+    public async Task DeleteAsync()
+    {
+        Console.WriteLine("\nDELETE /analytics/search/{resourceGroupName} | 検索機能リソースの削除\n");
+
+        var resourceGroupName = ReadRequiredInput("リソースグループ名");
         await _client.Analytics.Search[resourceGroupName].DeleteAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
         Console.WriteLine("指定された検索機能リソースの削除が開始されました（レスポンスボディなし）");
     }
 }

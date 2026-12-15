@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Kiota.Abstractions;
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
+using Sacloud.Sdk.AddOn.Cdn.Item.Purge;
 using Sacloud.Sdk.AddOn.Models;
 using Sacloud.Sdk.Shared.Helpers;
 using Sacloud.Sdk.Shared.Models;
@@ -25,6 +26,11 @@ namespace Sacloud.Sdk.AddOn.Cdn.Item
         private readonly ILoggerFactory _loggerFactory;
         private readonly ILogger<WithResourceGroupNameItemRequestBuilder> _logger;
 
+        /// <summary>The purge property</summary>
+        public global::Sacloud.Sdk.AddOn.Cdn.Item.Purge.PurgeRequestBuilder Purge
+        {
+            get => new global::Sacloud.Sdk.AddOn.Cdn.Item.Purge.PurgeRequestBuilder(PathParameters, RequestAdapter, _loggerFactory);
+        }
         /// <summary>
         /// Instantiates a new <see cref="global::Sacloud.Sdk.AddOn.Cdn.Item.WithResourceGroupNameItemRequestBuilder"/> and sets the default values.
         /// </summary>

@@ -726,6 +726,84 @@ public class WafRequestBuilderTests
     }
 
     /// <summary>
+    /// GetAsyncがXXXキーに汎用ApiErrorのエラーマッピングを使用することを確認
+    /// </summary>
+    [Fact]
+    public async Task GetAsync_SendsWithXxxErrorMapping()
+    {
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" }
+        };
+        var builder = new WafRequestBuilder(pathParameters, _mockRequestAdapter, _mockLoggerFactory);
+        _mockRequestAdapter.SendAsync(
+            Arg.Any<RequestInformation>(),
+            Arg.Any<ParsableFactory<ListResourcesResponse>>(),
+            Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
+            Arg.Any<CancellationToken>()).Returns(new ListResourcesResponse());
+
+        await builder.GetAsync();
+
+        await _mockRequestAdapter.Received(1).SendAsync(
+            Arg.Any<RequestInformation>(),
+            Arg.Any<ParsableFactory<ListResourcesResponse>>(),
+            Arg.Is<Dictionary<string, ParsableFactory<IParsable>>>(errorMapping =>
+                errorMapping.Count == 1
+                && errorMapping.ContainsKey("XXX")
+                && errorMapping["XXX"] == ApiError.CreateFromDiscriminatorValue),
+            Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>
+    /// PostAsyncがXXXキーに汎用ApiErrorのエラーマッピングを使用することを確認
+    /// </summary>
+    [Fact]
+    public async Task PostAsync_SendsWithXxxErrorMapping()
+    {
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" }
+        };
+        var builder = new WafRequestBuilder(pathParameters, _mockRequestAdapter, _mockLoggerFactory);
+        var body = new WafRequestBody
+        {
+            Location = WafRequestBody_location.Japaneast,
+            Endpoint = new FrontDoorEndpoint
+            {
+                Route = new FrontDoorRoute
+                {
+                    Patterns = new List<string> { "/path1/*", "/path2/*" },
+                    OriginGroup = new FrontDoorOriginGroup
+                    {
+                        Origin = new FrontDoorOrigin
+                        {
+                            HostName = "example.com",
+                            HostHeader = "example.com"
+                        }
+                    }
+                }
+            },
+            Profile = new FrontDoorProfile { Level = 1 }
+        };
+        _mockRequestAdapter.SendAsync(
+            Arg.Any<RequestInformation>(),
+            Arg.Any<ParsableFactory<PostDeploymentResponse>>(),
+            Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
+            Arg.Any<CancellationToken>()).Returns(new PostDeploymentResponse());
+
+        await builder.PostAsync(body);
+
+        await _mockRequestAdapter.Received(1).SendAsync(
+            Arg.Any<RequestInformation>(),
+            Arg.Any<ParsableFactory<PostDeploymentResponse>>(),
+            Arg.Is<Dictionary<string, ParsableFactory<IParsable>>>(errorMapping =>
+                errorMapping.Count == 1
+                && errorMapping.ContainsKey("XXX")
+                && errorMapping["XXX"] == ApiError.CreateFromDiscriminatorValue),
+            Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>
     /// WithUrlが新しいインスタンスを返すことを確認
     /// </summary>
     [Fact]

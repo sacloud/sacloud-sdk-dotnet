@@ -1,67 +1,158 @@
-using Microsoft.Kiota.Serialization;
 using Sacloud.Sdk.AddOn.Models;
 
 namespace Sacloud.Sdk.AddOn.Samples.Samples;
 
-public class CdnSample(AddOnClient client)
+public class CdnSample(AddOnClient client) : AbstractSample(client)
 {
-    private readonly AddOnClient _client = client;
-
-    public async Task RunAsync()
+    /// <summary>
+    /// CDNサービスリソースを作成する
+    /// </summary>
+    public async Task CreateAsync()
     {
-        // POST CDNサービスリソースの作成
+        Console.WriteLine("\nPOST /cdn | CDNサービスリソースの作成\n");
+
+        var location = ReadEnumInput<NetworkRequestBody_location>("デプロイ先のリージョン (japaneast)", "デプロイ先のリージョン");
+        var level = ReadIntInput("価格レベル (1: Standard, 2: Premium)", "価格レベル");
+        Console.WriteLine("ルートのパスパターンを1行ずつ入力してください。空行で入力を終了します。");
+        var patterns = new List<string>();
+        while (true)
+        {
+            var pattern = Console.ReadLine();
+            if (string.IsNullOrEmpty(pattern))
+            {
+                break;
+            }
+            patterns.Add(pattern);
+        }
+        var hostName = ReadRequiredInput("配信元のホスト名");
+        var hostHeader = ReadRequiredInput("配信元のホストヘッダー");
         var body = new NetworkRequestBody
         {
-            Location = NetworkRequestBody_location.Japaneast,
+            Location = location,
             Profile = new FrontDoorProfile
             {
-                Level = 1
+                Level = level
             },
             Endpoint = new FrontDoorEndpoint
             {
                 Route = new FrontDoorRoute
                 {
-                    Patterns = ["/*"],
+                    Patterns = patterns,
                     OriginGroup = new FrontDoorOriginGroup
                     {
                         Origin = new FrontDoorOrigin
                         {
-                            HostHeader = "example.com",
-                            HostName = "example.com"
+                            HostName = hostName,
+                            HostHeader = hostHeader
                         }
                     }
                 }
             }
         };
 
-        var createResponse = await _client.Cdn.PostAsync(body);
-        var resourceGroupName = createResponse.ResourceGroupName;
-        var deploymentName = createResponse.DeploymentName;
-        Console.WriteLine("CDNサービスリソースの作成情報:");
-        Console.WriteLine($"ResourceGroupName: {createResponse.ResourceGroupName}, DeploymentName: {createResponse.DeploymentName}");
+        var response = await _client.Cdn.PostAsync(body);
 
-        // GET CDNサービスリソース一覧の取得
-        var listResponse = await _client.Cdn.GetAsync();
-        Console.WriteLine("CDNサービスリソース一覧:");
-        foreach (var resource in listResponse.Resources)
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        PrintPostDeploymentResponse(response);
+    }
+
+    /// <summary>
+    /// CDNサービスリソースの一覧を取得する
+    /// </summary>
+    public async Task ListAsync()
+    {
+        Console.WriteLine("\nGET /cdn | CDNサービスリソース一覧の取得\n");
+
+        var response = await _client.Cdn.GetAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        PrintListResourcesResponse(response);
+    }
+
+    /// <summary>
+    /// 指定されたCDNサービスリソースを取得する
+    /// </summary>
+    public async Task GetAsync()
+    {
+        Console.WriteLine("\nGET /cdn/{resourceGroupName} | CDNサービスリソースの取得\n");
+
+        var resourceGroupName = ReadRequiredInput("リソースグループ名");
+
+        var response = await _client.Cdn[resourceGroupName].GetAsync();
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        await PrintGetResourceResponseAsync(response);
+    }
+
+    /// <summary>
+    /// 指定されたCDNサービスリソースのステータスを取得する
+    /// </summary>
+    public async Task GetStatusAsync()
+    {
+        Console.WriteLine("\nGET /cdn/status/{resourceGroupName}/{deploymentName} | CDNサービスリソースのステータス取得\n");
+
+        var resourceGroupName = ReadRequiredInput("リソースグループ名");
+        var deploymentName = ReadRequiredInput("デプロイメント名");
+        var response = await _client.Cdn.Status[resourceGroupName][deploymentName].GetAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        PrintDeploymentStatus(response);
+    }
+
+    /// <summary>
+    /// 指定されたCDNサービスリソースを削除する
+    /// </summary>
+    public async Task DeleteAsync()
+    {
+        Console.WriteLine("\nDELETE /cdn/{resourceGroupName} | CDNサービスリソースの削除\n");
+
+        var resourceGroupName = ReadRequiredInput("リソースグループ名");
+        await _client.Cdn[resourceGroupName].DeleteAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        Console.WriteLine("指定されたCDNサービスリソースの削除が開始されました（レスポンスボディなし）");
+    }
+
+    /// <summary>
+    /// 指定されたCDNサービスリソースのキャッシュを削除する
+    /// </summary>
+    public async Task PurgeAsync()
+    {
+        Console.WriteLine("\nPOST /cdn/{resourceGroupName}/purge | CDNサービスリソースのキャッシュ削除\n");
+
+        var resourceGroupName = ReadRequiredInput("リソースグループ名");
+        var location = ReadEnumInput<CachePurgeRequestBody_location>("デプロイ先のリージョン (japaneast)", "デプロイ先のリージョン");
+        Console.WriteLine("パージ対象のコンテンツパスを1行ずつ入力してください。空行で入力を終了します。");
+        var contentPaths = new List<string>();
+        while (true)
         {
-            Console.WriteLine($"ResourceGroupName: {resource.Id.ResourceGroupName}, Location: {resource.Id.Location.Name}");
+            var contentPath = Console.ReadLine();
+            if (string.IsNullOrEmpty(contentPath))
+            {
+                break;
+            }
+            contentPaths.Add(contentPath);
         }
 
-        // GET 指定されたCDNサービスリソースの取得
-        var getResponse = await _client.Cdn[resourceGroupName].GetAsync();
-        var dataJson = await getResponse.Data.SerializeAsJsonStringAsync();
-        Console.WriteLine("指定されたCDNサービスリソース:");
-        Console.WriteLine($"Data: {dataJson}, Url: {getResponse.Url}");
+        var body = new CachePurgeRequestBody
+        {
+            Location = location,
+            ContentPaths = contentPaths
+        };
+        var response = await _client.Cdn[resourceGroupName].Purge.PostAsync(body);
 
-        // GET 指定されたCDNサービスリソースのステータス取得
-        var statusResponse = await _client.Cdn.Status[resourceGroupName][deploymentName].GetAsync();
-        Console.WriteLine("指定されたCDNサービスリソースのステータス:");
-        Console.WriteLine(
-            $"Id: {statusResponse.Id}, Name: {statusResponse.Name}, ProvisioningState: {statusResponse.Properties?.ProvisioningState}, Timestamp: {statusResponse.Properties?.Timestamp}");
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
 
-        // DELETE 指定されたCDNサービスリソースの削除
-        await _client.Cdn[resourceGroupName].DeleteAsync();
-        Console.WriteLine("指定されたCDNサービスリソースの削除が開始されました（レスポンスボディなし）");
+        Console.WriteLine();
+        Console.WriteLine($"ResourceGroupName: {response.ResourceGroupName ?? "(null)"}");
     }
 }
