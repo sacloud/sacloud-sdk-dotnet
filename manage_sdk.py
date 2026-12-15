@@ -265,7 +265,10 @@ def ensure_tag(module: SdkModule, remote_tag_exists: bool, head: str) -> None:
 
 def update_github_release(module: SdkModule) -> None:
     title = f"{module.package_id} v{module.version}"
-    notes = f"Release of {module.package_id} version {module.version}."
+    changelog_url = (
+        f"https://github.com/sacloud/sacloud-sdk-dotnet/blob/main/sdk/{module.name}/change-log.md"
+    )
+    notes = f"Release of {module.package_id} version {module.version}.\n\nSee [changelog]({changelog_url})"
     view = run_command(
         ["gh", "release", "view", module.tag, "--json", "tagName"],
         capture_output=True,
