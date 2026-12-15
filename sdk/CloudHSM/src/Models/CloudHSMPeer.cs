@@ -14,21 +14,31 @@ namespace Sacloud.Sdk.CloudHSM.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
+        /// <summary>The Description property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? Description { get; set; }
+#nullable restore
+#else
+        public string Description { get; set; }
+#endif
+        /// <summary>The Enabled property</summary>
+        public bool? Enabled { get; set; }
         /// <summary>The ID property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public string? ID { get; private set; }
+        public string? ID { get; set; }
 #nullable restore
 #else
-        public string ID { get; private set; }
+        public string ID { get; set; }
 #endif
         /// <summary>The SecretKey property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public string? SecretKey { get; private set; }
+        public string? SecretKey { get; set; }
 #nullable restore
 #else
-        public string SecretKey { get; private set; }
+        public string SecretKey { get; set; }
 #endif
         /// <summary>
         /// Instantiates a new <see cref="global::Sacloud.Sdk.CloudHSM.Models.CloudHSMPeer"/> and sets the default values.
@@ -55,6 +65,8 @@ namespace Sacloud.Sdk.CloudHSM.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
+                { "Description", n => { Description = n.GetStringValue(); } },
+                { "Enabled", n => { Enabled = n.GetBoolValue(); } },
                 { "ID", n => { ID = n.GetStringValue(); } },
                 { "SecretKey", n => { SecretKey = n.GetStringValue(); } },
             };
@@ -66,6 +78,10 @@ namespace Sacloud.Sdk.CloudHSM.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteStringValue("Description", Description);
+            writer.WriteBoolValue("Enabled", Enabled);
+            writer.WriteStringValue("ID", ID);
+            writer.WriteStringValue("SecretKey", SecretKey);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

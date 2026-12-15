@@ -1,6 +1,6 @@
 {
-  "descriptionHash": "F93D56A4BA370D3AA4B1D9995339B867309867BEDF185B584680AE459D6970CDB15C094E6F56E1D5C1F088D9E81D1988932A8518214BF0A407051C9F4F68FDA7",
-  "descriptionLocation": "../openapi-spec/1.0.0/openapi.kiota.yaml",
+  "descriptionHash": "01DC8D1E3A6BB533E22DFE64A94F1E06430EB4B0B92057F328454DCDF489074B447621AA2B9A7702339AD385875455AAA41B218E9DF3844A878F6962F598FAF8",
+  "descriptionLocation": "../openapi-spec/1.2.0/security-encryption-api.kiota.yaml",
   "lockFileVersion": "1.0.0",
   "kiotaVersion": "1.29.0",
   "clientClassName": "CloudHSMClient",

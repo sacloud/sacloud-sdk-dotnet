@@ -5,7 +5,6 @@ using Microsoft.Kiota.Abstractions.Serialization;
 using System.Collections.Generic;
 using System.IO;
 using System;
-using System.ComponentModel.DataAnnotations;
 namespace Sacloud.Sdk.CloudHSM.Models
 {
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
@@ -18,15 +17,13 @@ namespace Sacloud.Sdk.CloudHSM.Models
         /// <summary>The Client property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        [Display(Name = "Client")]
-        [LocalizedRequired]
         public global::Sacloud.Sdk.CloudHSM.Models.CloudHSMClient? Client { get; set; }
 #nullable restore
 #else
-        [Display(Name = "Client")]
-        [LocalizedRequired]
         public global::Sacloud.Sdk.CloudHSM.Models.CloudHSMClient Client { get; set; }
 #endif
+        /// <summary>The is_ok property</summary>
+        public bool? IsOk { get; set; }
         /// <summary>
         /// Instantiates a new <see cref="global::Sacloud.Sdk.CloudHSM.Models.WrappedCloudHSMClient"/> and sets the default values.
         /// </summary>
@@ -53,6 +50,7 @@ namespace Sacloud.Sdk.CloudHSM.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "Client", n => { Client = n.GetObjectValue<global::Sacloud.Sdk.CloudHSM.Models.CloudHSMClient>(global::Sacloud.Sdk.CloudHSM.Models.CloudHSMClient.CreateFromDiscriminatorValue); } },
+                { "is_ok", n => { IsOk = n.GetBoolValue(); } },
             };
         }
         /// <summary>
@@ -63,6 +61,7 @@ namespace Sacloud.Sdk.CloudHSM.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteObjectValue<global::Sacloud.Sdk.CloudHSM.Models.CloudHSMClient>("Client", Client);
+            writer.WriteBoolValue("is_ok", IsOk);
             writer.WriteAdditionalData(AdditionalData);
         }
     }

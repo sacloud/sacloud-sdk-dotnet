@@ -1,0 +1,19 @@
+{
+  "input": "security-encryption-api.yaml",
+  "patches": [
+    {
+      "type": "remove-format",
+      "format": "uri"
+    },
+    {
+      "type": "patch-schema",
+      "target": ["DateTime"],
+      "fieldOverrides": {
+        "format": "date-time"
+      }
+    },
+    {
+      "type": "simplify-allof"
+    }
+  ]
+}

@@ -5,7 +5,6 @@ using Microsoft.Kiota.Abstractions.Serialization;
 using System.Collections.Generic;
 using System.IO;
 using System;
-using System.ComponentModel.DataAnnotations;
 namespace Sacloud.Sdk.CloudHSM.Models
 {
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
@@ -18,23 +17,17 @@ namespace Sacloud.Sdk.CloudHSM.Models
         /// <summary>The CloudHSMs property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        [Display(Name = "CloudHSMs")]
-        [LocalizedRequired]
-        [LocalizedNotEmptyArray]
         public List<global::Sacloud.Sdk.CloudHSM.Models.CloudHSM>? CloudHSMs { get; set; }
 #nullable restore
 #else
-        [Display(Name = "CloudHSMs")]
-        [LocalizedRequired]
-        [LocalizedNotEmptyArray]
         public List<global::Sacloud.Sdk.CloudHSM.Models.CloudHSM> CloudHSMs { get; set; }
 #endif
         /// <summary>The Count property</summary>
-        [Display(Name = "Count")]
-        [LocalizedRequired]
         public int? Count { get; set; }
         /// <summary>The From property</summary>
         public int? From { get; set; }
+        /// <summary>The is_ok property</summary>
+        public bool? IsOk { get; set; }
         /// <summary>The Total property</summary>
         public int? Total { get; set; }
         /// <summary>
@@ -65,6 +58,7 @@ namespace Sacloud.Sdk.CloudHSM.Models
                 { "CloudHSMs", n => { CloudHSMs = n.GetCollectionOfObjectValues<global::Sacloud.Sdk.CloudHSM.Models.CloudHSM>(global::Sacloud.Sdk.CloudHSM.Models.CloudHSM.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "Count", n => { Count = n.GetIntValue(); } },
                 { "From", n => { From = n.GetIntValue(); } },
+                { "is_ok", n => { IsOk = n.GetBoolValue(); } },
                 { "Total", n => { Total = n.GetIntValue(); } },
             };
         }
@@ -78,6 +72,7 @@ namespace Sacloud.Sdk.CloudHSM.Models
             writer.WriteCollectionOfObjectValues<global::Sacloud.Sdk.CloudHSM.Models.CloudHSM>("CloudHSMs", CloudHSMs);
             writer.WriteIntValue("Count", Count);
             writer.WriteIntValue("From", From);
+            writer.WriteBoolValue("is_ok", IsOk);
             writer.WriteIntValue("Total", Total);
             writer.WriteAdditionalData(AdditionalData);
         }

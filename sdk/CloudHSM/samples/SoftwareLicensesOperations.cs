@@ -18,13 +18,13 @@ public class SoftwareLicensesOperations
     {
         var response = await _client.Cloudhsm.Licenses.GetAsync();
         Console.WriteLine("ソフトウェアライセンス一覧:");
-        if (response?.CloudHSMs is null || response.CloudHSMs.Count == 0)
+        if (response?.Licenses is null || response.Licenses.Count == 0)
         {
             Console.WriteLine("ソフトウェアライセンスがありません。");
             return;
         }
 
-        foreach (var license in response.CloudHSMs)
+        foreach (var license in response.Licenses)
         {
             Console.WriteLine($"- {license.ID}: {license.Name}");
         }
@@ -32,20 +32,20 @@ public class SoftwareLicensesOperations
 
     public async Task CreateAsync()
     {
-        var body = new WrappedCreateCloudHSMSoftwareLicense
+        var body = new WrappedCreateCloudHSMSoftwareLicenseRequest
         {
-            CloudHSM = new CreateCloudHSMSoftwareLicense
+            License = new CreateCloudHSMSoftwareLicenseRequest
             {
                 Name = ReadRequiredInput("ソフトウェアライセンス名を入力してください"),
                 Description = ReadOptionalInput("説明を入力してください"),
-                ServiceClass = CloudHSMSoftwareLicenseServiceClassEnum.CloudCloudhsmLicenseL7,
+                ServiceClass = CreateCloudHSMSoftwareLicenseRequest_ServiceClass.CloudCloudhsmLicenseL7,
                 Tags = new List<string> { "sample" }
             }
         };
 
         var response = await _client.Cloudhsm.Licenses.PostAsync(body);
         Console.WriteLine("作成したソフトウェアライセンス:");
-        Console.WriteLine($"- {response?.CloudHSM?.ID}: {response?.CloudHSM?.Name}");
+        Console.WriteLine($"- {response?.License?.ID}: {response?.License?.Name}");
     }
 
     public async Task GetDetailsAsync()
@@ -53,29 +53,34 @@ public class SoftwareLicensesOperations
         var licenseId = ReadRequiredInput("詳細を取得するソフトウェアライセンス IDを入力してください");
         var response = await _client.Cloudhsm.Licenses[licenseId].GetAsync();
         Console.WriteLine("ソフトウェアライセンス詳細:");
-        Console.WriteLine($"ID: {response?.CloudHSM?.ID}");
-        Console.WriteLine($"Name: {response?.CloudHSM?.Name}");
-        Console.WriteLine($"Description: {response?.CloudHSM?.Description}");
-        Console.WriteLine($"ServiceClass: {response?.CloudHSM?.ServiceClass}");
+        Console.WriteLine($"ID: {response?.License?.ID}");
+        Console.WriteLine($"Name: {response?.License?.Name}");
+        Console.WriteLine($"Description: {response?.License?.Description}");
+        Console.WriteLine($"ServiceClass: {response?.License?.ServiceClass}");
     }
 
     public async Task UpdateAsync()
     {
         var licenseId = ReadRequiredInput("更新するソフトウェアライセンス IDを入力してください");
         var current = await _client.Cloudhsm.Licenses[licenseId].GetAsync();
-        var license = current?.CloudHSM
+        var license = current?.License
             ?? throw new InvalidOperationException("更新対象のソフトウェアライセンスが見つかりませんでした。");
 
         license.Name = ReadRequiredInput("更新後のソフトウェアライセンス名を入力してください");
         license.Description = ReadOptionalInput("更新後の説明を入力してください");
         license.Tags ??= new List<string> { "sample" };
 
-        var response = await _client.Cloudhsm.Licenses[licenseId].PutAsync(new WrappedCloudHSMSoftwareLicense
+        var response = await _client.Cloudhsm.Licenses[licenseId].PutAsync(new WrappedCloudHSMSoftwareLicenseRequest
         {
-            CloudHSM = license
+            License = new CloudHSMSoftwareLicenseRequest
+            {
+                Name = license.Name,
+                Description = license.Description,
+                Tags = license.Tags
+            }
         });
         Console.WriteLine("更新したソフトウェアライセンス:");
-        Console.WriteLine($"- {response?.CloudHSM?.ID}: {response?.CloudHSM?.Name}");
+        Console.WriteLine($"- {response?.License?.ID}: {response?.License?.Name}");
     }
 
     public async Task DeleteAsync()

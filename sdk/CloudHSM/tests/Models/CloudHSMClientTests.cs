@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using Sacloud.Sdk.CloudHSM.Tests.Helpers;
 using System.Collections.Generic;
 using System.Text;
 using Microsoft.Kiota.Abstractions.Serialization;
@@ -13,6 +14,10 @@ namespace Sacloud.Sdk.CloudHSM.Tests.Models;
 /// </summary>
 public class CloudHSMClientTests
 {
+    [Fact]
+    public Task ResponseDatesAndInlineEnums_RespectReadOnly() =>
+        ModelJsonTestHelper.VerifyResponseDatesAndEnums(global::Sacloud.Sdk.CloudHSM.Models.CloudHSMClient.CreateFromDiscriminatorValue);
+
 
     /// <summary>
     /// GetFieldDeserializersが正しいマッピングを返すことを確認
@@ -55,7 +60,7 @@ public class CloudHSMClientTests
 
         Assert.True(deserializers.ContainsKey("Availability"));
 
-        parseNode.GetEnumValue<Sacloud.Sdk.CloudHSM.Models.AvailabilityEnum>().Returns((Sacloud.Sdk.CloudHSM.Models.AvailabilityEnum)0);
+        parseNode.GetEnumValue<CloudHSMClient_Availability>().Returns((CloudHSMClient_Availability)0);
 
         deserializers["Availability"](parseNode);
         Assert.NotNull(model.Availability);

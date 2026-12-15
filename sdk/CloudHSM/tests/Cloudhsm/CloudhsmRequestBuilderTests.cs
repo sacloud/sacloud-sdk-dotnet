@@ -68,6 +68,7 @@ public class CloudhsmRequestBuilderTests
 
         Assert.NotNull(result);
         Assert.IsType<CloudhsmsRequestBuilder>(result);
+        _mockLoggerFactory.Received(1).CreateLogger(typeof(CloudhsmsRequestBuilder).FullName!);
     }
 
     /// <summary>
@@ -86,6 +87,7 @@ public class CloudhsmRequestBuilderTests
 
         Assert.NotNull(result);
         Assert.IsType<LicensesRequestBuilder>(result);
+        _mockLoggerFactory.Received(1).CreateLogger(typeof(LicensesRequestBuilder).FullName!);
     }
 
     /// <summary>

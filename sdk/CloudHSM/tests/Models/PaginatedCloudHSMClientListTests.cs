@@ -1,4 +1,6 @@
-﻿using System;
+using System.ComponentModel.DataAnnotations;
+using System;
+using Sacloud.Sdk.CloudHSM.Tests.Helpers;
 using System.Collections.Generic;
 using System.Text;
 using Microsoft.Kiota.Abstractions.Serialization;
@@ -13,6 +15,30 @@ namespace Sacloud.Sdk.CloudHSM.Tests.Models;
 /// </summary>
 public class PaginatedCloudHSMClientListTests
 {
+    [Fact]
+    public void Validation_AcceptsEmptyListAndFalseIsOk()
+    {
+        var model = new PaginatedCloudHSMClientList { Count = 0, From = 0, Total = 0, IsOk = false, Clients = new() };
+        Assert.True(Validator.TryValidateObject(model, new ValidationContext(model), new List<ValidationResult>(), true));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task SuccessFlag_PreservesTrueFalseAndNull(bool? value)
+    {
+        var model = await ModelJsonTestHelper.Parse("{\"is_ok\":" + System.Text.Json.JsonSerializer.Serialize(value) + "}", PaginatedCloudHSMClientList.CreateFromDiscriminatorValue);
+        Assert.Equal(typeof(bool?), typeof(PaginatedCloudHSMClientList).GetProperty(nameof(model.IsOk))!.PropertyType);
+        Assert.Equal(value, model.IsOk);
+        using var json = ModelJsonTestHelper.Serialize(model);
+        Assert.False(json.RootElement.TryGetProperty("IsOk", out _));
+        if (value.HasValue)
+            Assert.Equal(value.Value, json.RootElement.GetProperty("is_ok").GetBoolean());
+        else
+            Assert.False(json.RootElement.TryGetProperty("is_ok", out _));
+    }
+
 
     /// <summary>
     /// GetFieldDeserializersが正しいマッピングを返すことを確認
@@ -24,7 +50,8 @@ public class PaginatedCloudHSMClientListTests
         var deserializers = model.GetFieldDeserializers();
 
         Assert.NotNull(deserializers);
-        Assert.Equal(4, deserializers.Count);
+        Assert.Equal(5, deserializers.Count);
+        Assert.True(deserializers.ContainsKey("is_ok"));
         Assert.True(deserializers.ContainsKey("Clients"));
         Assert.True(deserializers.ContainsKey("Count"));
         Assert.True(deserializers.ContainsKey("From"));
@@ -50,6 +77,13 @@ public class PaginatedCloudHSMClientListTests
         var model = new global::Sacloud.Sdk.CloudHSM.Models.PaginatedCloudHSMClientList();
         var deserializers = model.GetFieldDeserializers();
         var parseNode = Substitute.For<IParseNode>();
+
+        Assert.True(deserializers.ContainsKey("is_ok"));
+
+        parseNode.GetBoolValue().Returns(true);
+
+        deserializers["is_ok"](parseNode);
+        Assert.NotNull(model.IsOk);
 
         Assert.True(deserializers.ContainsKey("Clients"));
 
@@ -91,6 +125,7 @@ public class PaginatedCloudHSMClientListTests
         originalModel.Count = 1;
         originalModel.From = 1;
         originalModel.Total = 1;
+        originalModel.IsOk = true;
 
         using var serializeStream = new MemoryStream();
         using var writer = new JsonSerializationWriter();
@@ -107,6 +142,7 @@ public class PaginatedCloudHSMClientListTests
         Assert.Equal(originalModel.Count, deserializedModel!.Count);
         Assert.Equal(originalModel.From, deserializedModel!.From);
         Assert.Equal(originalModel.Total, deserializedModel!.Total);
+        Assert.Equal(originalModel.IsOk, deserializedModel!.IsOk);
     }
 
     /// <summary>

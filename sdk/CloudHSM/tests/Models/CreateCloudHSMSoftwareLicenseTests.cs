@@ -1,4 +1,5 @@
 using System;
+using Sacloud.Sdk.CloudHSM.Tests.Helpers;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Text;
@@ -14,6 +15,10 @@ namespace Sacloud.Sdk.CloudHSM.Tests.Models;
 /// </summary>
 public class CreateCloudHSMSoftwareLicenseTests
 {
+    [Fact]
+    public Task ResponseDatesAndInlineEnums_RespectReadOnly() =>
+        ModelJsonTestHelper.VerifyResponseDatesAndEnums(CreateCloudHSMSoftwareLicense.CreateFromDiscriminatorValue);
+
 
     /// <summary>
     /// GetFieldDeserializersが正しいマッピングを返すことを確認
@@ -92,7 +97,7 @@ public class CreateCloudHSMSoftwareLicenseTests
 
         Assert.True(deserializers.ContainsKey("ServiceClass"));
 
-        parseNode.GetEnumValue<Sacloud.Sdk.CloudHSM.Models.CloudHSMSoftwareLicenseServiceClassEnum>().Returns((Sacloud.Sdk.CloudHSM.Models.CloudHSMSoftwareLicenseServiceClassEnum)0);
+        parseNode.GetEnumValue<CreateCloudHSMSoftwareLicense_ServiceClass>().Returns((CreateCloudHSMSoftwareLicense_ServiceClass)0);
 
         deserializers["ServiceClass"](parseNode);
         Assert.NotNull(model.ServiceClass);
@@ -163,10 +168,10 @@ public class CreateCloudHSMSoftwareLicenseTests
     }
 
     /// <summary>
-    /// 必須プロパティが不足している場合にバリデーションエラーになることを確認
+    /// レスポンスのプロパティが不足していても入力検証しないことを確認
     /// </summary>
     [Fact]
-    public void CreateCloudHSMSoftwareLicense_Validation_WithMissingRequiredProperties_ReturnsValidationErrors()
+    public void CreateCloudHSMSoftwareLicense_Validation_WithMissingProperties_ReturnsNoValidationError()
     {
         var model = new CreateCloudHSMSoftwareLicense();
         var validationContext = new ValidationContext(model);
@@ -174,22 +179,20 @@ public class CreateCloudHSMSoftwareLicenseTests
 
         var isValid = Validator.TryValidateObject(model, validationContext, validationResults, true);
 
-        Assert.False(isValid);
-        Assert.Contains(validationResults, r => r.MemberNames.Contains(nameof(CreateCloudHSMSoftwareLicense.Name)));
-        Assert.Contains(validationResults, r => r.MemberNames.Contains(nameof(CreateCloudHSMSoftwareLicense.ServiceClass)));
-        Assert.Contains(validationResults, r => r.MemberNames.Contains(nameof(CreateCloudHSMSoftwareLicense.Tags)));
+        Assert.True(isValid);
+        Assert.Empty(validationResults);
     }
 
     /// <summary>
-    /// Nameが最大長を超える場合にバリデーションエラーになることを確認
+    /// レスポンスのNameが長くても入力検証しないことを確認
     /// </summary>
     [Fact]
-    public void CreateCloudHSMSoftwareLicense_Validation_WithTooLongName_ReturnsValidationError()
+    public void CreateCloudHSMSoftwareLicense_Validation_WithLongName_ReturnsNoValidationError()
     {
         var model = new CreateCloudHSMSoftwareLicense
         {
             Name = new string('a', 256),
-            ServiceClass = CloudHSMSoftwareLicenseServiceClassEnum.CloudCloudhsmLicenseL7,
+            ServiceClass = CreateCloudHSMSoftwareLicense_ServiceClass.CloudCloudhsmLicenseL7,
             Tags = new List<string> { "tag1" }
         };
         var validationContext = new ValidationContext(model);
@@ -197,28 +200,28 @@ public class CreateCloudHSMSoftwareLicenseTests
 
         var isValid = Validator.TryValidateObject(model, validationContext, validationResults, true);
 
-        Assert.False(isValid);
-        Assert.Contains(validationResults, r => r.MemberNames.Contains(nameof(CreateCloudHSMSoftwareLicense.Name)));
+        Assert.True(isValid);
+        Assert.Empty(validationResults);
     }
 
     /// <summary>
-    /// Tagsがnullの場合にバリデーションエラーになることを確認
+    /// nullableなTagsがnullでもバリデーションエラーにならないことを確認
     /// </summary>
     [Fact]
-    public void CreateCloudHSMSoftwareLicense_Validation_WithNullTags_ReturnsValidationError()
+    public void CreateCloudHSMSoftwareLicense_Validation_WithNullTags_ReturnsNoValidationError()
     {
         var model = new CreateCloudHSMSoftwareLicense
         {
             Name = "Test name",
-            ServiceClass = CloudHSMSoftwareLicenseServiceClassEnum.CloudCloudhsmLicenseL7
+            ServiceClass = CreateCloudHSMSoftwareLicense_ServiceClass.CloudCloudhsmLicenseL7
         };
 
         var validationContext = new ValidationContext(model);
         var validationResults = new List<ValidationResult>();
         var isValid = Validator.TryValidateObject(model, validationContext, validationResults, true);
 
-        Assert.False(isValid);
-        Assert.Contains(validationResults, r => r.MemberNames.Contains(nameof(CreateCloudHSMSoftwareLicense.Tags)));
+        Assert.True(isValid);
+        Assert.Empty(validationResults);
     }
 
     /// <summary>
@@ -230,7 +233,7 @@ public class CreateCloudHSMSoftwareLicenseTests
         var model = new CreateCloudHSMSoftwareLicense
         {
             Name = "Test name",
-            ServiceClass = CloudHSMSoftwareLicenseServiceClassEnum.CloudCloudhsmLicenseL7,
+            ServiceClass = CreateCloudHSMSoftwareLicense_ServiceClass.CloudCloudhsmLicenseL7,
             Tags = new List<string>()
         };
 
@@ -243,12 +246,12 @@ public class CreateCloudHSMSoftwareLicenseTests
     }
 
     [Fact]
-    public void CreateCloudHSMSoftwareLicense_Validation_WithUndefinedServiceClass_ReturnsValidationError()
+    public void CreateCloudHSMSoftwareLicense_Validation_WithUndefinedServiceClass_ReturnsNoValidationError()
     {
         var model = new CreateCloudHSMSoftwareLicense
         {
             Name = "Test name",
-            ServiceClass = (CloudHSMSoftwareLicenseServiceClassEnum)int.MaxValue,
+            ServiceClass = (CreateCloudHSMSoftwareLicense_ServiceClass)int.MaxValue,
             Tags = new List<string> { "tag1" }
         };
         var validationContext = new ValidationContext(model);
@@ -256,7 +259,7 @@ public class CreateCloudHSMSoftwareLicenseTests
 
         var isValid = Validator.TryValidateObject(model, validationContext, validationResults, true);
 
-        Assert.False(isValid);
-        Assert.Contains(validationResults, r => r.MemberNames.Contains(nameof(CreateCloudHSMSoftwareLicense.ServiceClass)));
+        Assert.True(isValid);
+        Assert.Empty(validationResults);
     }
 }

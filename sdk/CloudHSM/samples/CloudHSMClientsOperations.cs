@@ -34,9 +34,9 @@ public class CloudHSMClientsOperations
     public async Task CreateAsync()
     {
         var cloudHsmId = ReadRequiredInput("CloudHSM IDを入力してください");
-        var body = new WrappedCreateCloudHSMClient
+        var body = new WrappedCreateCloudHSMClientRequest
         {
-            Client = new CreateCloudHSMClient
+            Client = new CreateCloudHSMClientRequest
             {
                 Name = ReadRequiredInput("CloudHSMクライアント名を入力してください"),
                 Certificate = ReadRequiredInput("PEM形式の証明書を入力してください")
@@ -67,9 +67,9 @@ public class CloudHSMClientsOperations
             ?? throw new InvalidOperationException("更新対象のCloudHSMクライアントが見つかりませんでした。");
 
         client.Name = ReadRequiredInput("更新後のCloudHSMクライアント名を入力してください");
-        var response = await _client.Cloudhsm.Cloudhsms[cloudHsmId].Clients[clientId].PutAsync(new WrappedCloudHSMClient
+        var response = await _client.Cloudhsm.Cloudhsms[cloudHsmId].Clients[clientId].PutAsync(new WrappedCloudHSMClientRequest
         {
-            Client = client
+            Client = new CloudHSMClientRequest { Name = client.Name }
         });
         Console.WriteLine("更新したCloudHSMクライアント:");
         Console.WriteLine($"- {response?.Client?.ID}: {response?.Client?.Name}");

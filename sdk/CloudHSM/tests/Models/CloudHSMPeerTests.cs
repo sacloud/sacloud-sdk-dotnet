@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using Microsoft.Kiota.Abstractions.Serialization;
@@ -24,7 +24,9 @@ public class CloudHSMPeerTests
         var deserializers = model.GetFieldDeserializers();
 
         Assert.NotNull(deserializers);
-        Assert.Equal(2, deserializers.Count);
+        Assert.Equal(4, deserializers.Count);
+        Assert.True(deserializers.ContainsKey("Enabled"));
+        Assert.True(deserializers.ContainsKey("Description"));
         Assert.True(deserializers.ContainsKey("ID"));
         Assert.True(deserializers.ContainsKey("SecretKey"));
     }
@@ -70,7 +72,10 @@ public class CloudHSMPeerTests
     [Fact]
     public async Task CloudHSMPeer_CanSerializeAndDeserializeWithAllProperties()
     {
-        var originalModel = new global::Sacloud.Sdk.CloudHSM.Models.CloudHSMPeer();
+        var originalModel = new global::Sacloud.Sdk.CloudHSM.Models.CloudHSMPeer
+        {
+            ID = "peer-id", SecretKey = "secret", Enabled = false, Description = "peer"
+        };
 
         using var serializeStream = new MemoryStream();
         using var writer = new JsonSerializationWriter();
@@ -83,6 +88,10 @@ public class CloudHSMPeerTests
         var parseNode = await parseNodeFactory.GetRootParseNodeAsync("application/json", serializeStream);
         var deserializedModel = parseNode.GetObjectValue<global::Sacloud.Sdk.CloudHSM.Models.CloudHSMPeer>(global::Sacloud.Sdk.CloudHSM.Models.CloudHSMPeer.CreateFromDiscriminatorValue);
         Assert.NotNull(deserializedModel);
+        Assert.Equal(originalModel.ID, deserializedModel.ID);
+        Assert.Equal(originalModel.SecretKey, deserializedModel.SecretKey);
+        Assert.Equal(false, deserializedModel.Enabled);
+        Assert.Equal(originalModel.Description, deserializedModel.Description);
     }
 
     /// <summary>
