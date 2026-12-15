@@ -1,6 +1,6 @@
 {
-  "descriptionHash": "B08C600BD15DC78127F47C135397530B47D43DD2E8D6C1A1D4B4AC93EDB22EDF7E422BE3590263785ACCBD3AC5C5064C86D0FA28B1630B4B98DFBA0B9A00E839",
-  "descriptionLocation": "../openapi-spec/1.0.0/openapi.kiota.json",
+  "descriptionHash": "123DAB822324ABECCEB416A531CD2A7CBBD335BB7842938FF67620874BD72C0A746F785B8D6F925E7715732AE88F5CB1A682E0658A472FD1019508A6D392655C",
+  "descriptionLocation": "../openapi-spec/1.2.0/security-encryption-api.kiota.yaml",
   "lockFileVersion": "1.0.0",
   "kiotaVersion": "1.29.0",
   "clientClassName": "SecretManagerClient",

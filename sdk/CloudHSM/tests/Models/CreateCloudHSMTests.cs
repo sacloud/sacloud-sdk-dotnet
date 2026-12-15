@@ -1,4 +1,5 @@
 using System;
+using Sacloud.Sdk.CloudHSM.Tests.Helpers;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Text;
@@ -14,6 +15,10 @@ namespace Sacloud.Sdk.CloudHSM.Tests.Models;
 /// </summary>
 public class CreateCloudHSMTests
 {
+    [Fact]
+    public Task ResponseDatesAndInlineEnums_RespectReadOnly() =>
+        ModelJsonTestHelper.VerifyResponseDatesAndEnums(CreateCloudHSM.CreateFromDiscriminatorValue);
+
 
     /// <summary>
     /// GetFieldDeserializersが正しいマッピングを返すことを確認
@@ -61,7 +66,7 @@ public class CreateCloudHSMTests
 
         Assert.True(deserializers.ContainsKey("Availability"));
 
-        parseNode.GetEnumValue<Sacloud.Sdk.CloudHSM.Models.AvailabilityEnum>().Returns((Sacloud.Sdk.CloudHSM.Models.AvailabilityEnum)0);
+        parseNode.GetEnumValue<CreateCloudHSM_Availability>().Returns((CreateCloudHSM_Availability)0);
 
         deserializers["Availability"](parseNode);
         Assert.NotNull(model.Availability);
@@ -124,7 +129,7 @@ public class CreateCloudHSMTests
 
         Assert.True(deserializers.ContainsKey("ServiceClass"));
 
-        parseNode.GetEnumValue<Sacloud.Sdk.CloudHSM.Models.ServiceClassEnum>().Returns((Sacloud.Sdk.CloudHSM.Models.ServiceClassEnum)0);
+        parseNode.GetEnumValue<CreateCloudHSM_ServiceClass>().Returns((CreateCloudHSM_ServiceClass)0);
 
         deserializers["ServiceClass"](parseNode);
         Assert.NotNull(model.ServiceClass);
@@ -198,10 +203,10 @@ public class CreateCloudHSMTests
     }
 
     /// <summary>
-    /// 必須プロパティが不足している場合にバリデーションエラーになることを確認
+    /// レスポンスのプロパティが不足していても入力検証しないことを確認
     /// </summary>
     [Fact]
-    public void CreateCloudHSM_Validation_WithMissingRequiredProperties_ReturnsValidationErrors()
+    public void CreateCloudHSM_Validation_WithMissingProperties_ReturnsNoValidationError()
     {
         var model = new CreateCloudHSM();
         var validationContext = new ValidationContext(model);
@@ -209,17 +214,15 @@ public class CreateCloudHSMTests
 
         var isValid = Validator.TryValidateObject(model, validationContext, validationResults, true);
 
-        Assert.False(isValid);
-        Assert.Contains(validationResults, r => r.MemberNames.Contains(nameof(CreateCloudHSM.IPv4NetworkAddress)));
-        Assert.Contains(validationResults, r => r.MemberNames.Contains(nameof(CreateCloudHSM.IPv4PrefixLength)));
-        Assert.Contains(validationResults, r => r.MemberNames.Contains(nameof(CreateCloudHSM.Name)));
+        Assert.True(isValid);
+        Assert.Empty(validationResults);
     }
 
     /// <summary>
-    /// Nameが最大長を超える場合にバリデーションエラーになることを確認
+    /// レスポンスのNameが長くても入力検証しないことを確認
     /// </summary>
     [Fact]
-    public void CreateCloudHSM_Validation_WithTooLongName_ReturnsValidationError()
+    public void CreateCloudHSM_Validation_WithLongName_ReturnsNoValidationError()
     {
         var model = new CreateCloudHSM
         {
@@ -232,7 +235,7 @@ public class CreateCloudHSMTests
 
         var isValid = Validator.TryValidateObject(model, validationContext, validationResults, true);
 
-        Assert.False(isValid);
-        Assert.Contains(validationResults, r => r.MemberNames.Contains(nameof(CreateCloudHSM.Name)));
+        Assert.True(isValid);
+        Assert.Empty(validationResults);
     }
 }

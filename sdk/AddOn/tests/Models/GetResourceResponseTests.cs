@@ -20,8 +20,9 @@ public class GetResourceResponseTests
         var deserializers = model.GetFieldDeserializers();
 
         Assert.NotNull(deserializers);
-        Assert.Equal(2, deserializers.Count);
+        Assert.Equal(3, deserializers.Count);
         Assert.True(deserializers.ContainsKey("data"));
+        Assert.True(deserializers.ContainsKey("resourceGroup"));
         Assert.True(deserializers.ContainsKey("url"));
     }
 
@@ -52,6 +53,12 @@ public class GetResourceResponseTests
         deserializers["data"](parseNode);
         Assert.NotNull(model.Data);
 
+        var resourceGroup = new global::Sacloud.Sdk.AddOn.Models.AzureResourceGroupData { Name = "test-group", Location = "japaneast" };
+        parseNode.GetObjectValue<global::Sacloud.Sdk.AddOn.Models.AzureResourceGroupData>(Arg.Any<ParsableFactory<global::Sacloud.Sdk.AddOn.Models.AzureResourceGroupData>>()).Returns(resourceGroup);
+
+        deserializers["resourceGroup"](parseNode);
+        Assert.Same(resourceGroup, model.ResourceGroup);
+
         Assert.True(deserializers.ContainsKey("url"));
 
         parseNode.GetStringValue().Returns("sample");
@@ -73,6 +80,7 @@ public class GetResourceResponseTests
         var originalModel = new global::Sacloud.Sdk.AddOn.Models.GetResourceResponse
         {
             Data = inputData,
+            ResourceGroup = new global::Sacloud.Sdk.AddOn.Models.AzureResourceGroupData { Name = "test-group", Location = "japaneast" },
             Url = "sample"
         };
 
@@ -88,6 +96,9 @@ public class GetResourceResponseTests
         var deserializedModel = parseNode.GetObjectValue<global::Sacloud.Sdk.AddOn.Models.GetResourceResponse>(global::Sacloud.Sdk.AddOn.Models.GetResourceResponse.CreateFromDiscriminatorValue);
 
         Assert.NotNull(deserializedModel);
+        Assert.NotNull(deserializedModel.ResourceGroup);
+        Assert.Equal("test-group", deserializedModel.ResourceGroup.Name);
+        Assert.Equal("japaneast", deserializedModel.ResourceGroup.Location);
 
         // GetResourceResponse.DataにUntypedNullが設定されている場合、デシリアライズ後もDataはnullであることを確認
         if (expectedTypeName == nameof(UntypedNull))

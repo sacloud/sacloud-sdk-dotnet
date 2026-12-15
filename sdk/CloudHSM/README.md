@@ -27,13 +27,20 @@ SDK の導入手順と、最初に押さえておくべき基本的な使い方�
 ### 本 SDK で対応している API バージョン情報
 
 - OpenAPI 定義:
-   - ファイルパス: `sdk/CloudHSM/openapi-spec/1.0.0/openapi.yaml`
+   - ファイルパス: `sdk/CloudHSM/openapi-spec/1.2.0/security-encryption-api.yaml`
    - OpenAPI バージョン: 3.0.3
 - CloudHSM API バージョン:
-   - `info.version`: `1.0.0`
+   - `info.version`: `1.2.0`
 - ベース URL:
-   - `https://secure.sakura.ad.jp/cloud/zone/is1a/api/cloud/1.1`
-   - 本 SDK からのすべての API 呼び出しは、上記ベース URL を基点として実行されます。
+	  - `https://secure.sakura.ad.jp/cloud/zone/{zone}/api/cloud/1.1`
+   - 本 SDK からの API 呼び出しは、選択したゾーンに対応する上記ベース URL を基点として実行されます。
+   - ゾーンを指定しない既存コンストラクターでは、アダプターに事前設定した `BaseUrl` が保持されます。未設定の場合は `is1a` が既定値です。
+- 利用可能なゾーン:
+   - `is1a` - 石狩第1ゾーン
+   - `is1b` - 石狩第2ゾーン
+   - `is1c` - 石狩第3ゾーン
+   - `tk1a` - 東京第1ゾーン
+   - `tk1b` - 東京第2ゾーン
 - 認証方式（概要）:
    - HTTP Basic 認証
 	  - ユーザー名: API キーの「アクセストークン (UUID)」
@@ -113,7 +120,11 @@ dotnet add package Sacloud.Sdk.CloudHSM
 	   builder.AddConsole();
    });
    HttpClientRequestAdapter adapter = new HttpClientRequestAdapter(authProvider);
-   CloudHSMClient client = new CloudHSMClient(adapter, loggerFactory);
+	 CloudHSMClient client = new CloudHSMClient(
+	   adapter,
+	   CloudHSMClient.SakuraCloudZone.Is1a,
+	   loggerFactory
+   );
 
    try
    {
@@ -155,6 +166,11 @@ SDK を介して各種操作を行うコンソールアプリケーションが�
 dotnet run --project sdk/CloudHSM/samples/CloudHSM.Samples.csproj
 ```
 
+サンプルの起動時に表示されるメニューで、実 API の接続先ゾーンを選択してください。
+無効な番号を入力した場合は、`is1a` に接続します。
+ゾーン指定コンストラクターは、既存の `BaseUrl` を指定ゾーンの URL で上書きします。
+サンプルで実行する操作は実際のリソースに反映されるため、接続先と操作内容を確認してから実行してください。
+
 実行前に、`Program.cs` 内の以下のプレースホルダーを適切な値に置き換えてください。
 
 - `<YOUR_API_KEY_ACCESS_TOKEN>`
@@ -182,6 +198,8 @@ dotnet run --project sdk/CloudHSM/samples/CloudHSM.Samples.csproj
 | `Cloudhsm.Cloudhsms[{resource_id}].Peers[{peer_id}].DeleteAsync` | DELETE | `/cloudhsm/cloudhsms/{resource_id}/peers/{peer_id}` |
 | `Cloudhsm.Licenses.GetAsync` | GET | `/cloudhsm/licenses` |
 | `Cloudhsm.Licenses.PostAsync` | POST | `/cloudhsm/licenses` |
+| `Cloudhsm.Licenses[{resource_id}].Documents.GetAsync` | GET | `/cloudhsm/licenses/{license_resource_id}/documents` |
+| `Cloudhsm.Licenses[{resource_id}].Documents[{id}].Download.PostAsync` | POST | `/cloudhsm/licenses/{license_resource_id}/documents/{id}/download` |
 | `Cloudhsm.Licenses[{resource_id}].GetAsync` | GET | `/cloudhsm/licenses/{resource_id}` |
 | `Cloudhsm.Licenses[{resource_id}].PutAsync` | PUT | `/cloudhsm/licenses/{resource_id}` |
 | `Cloudhsm.Licenses[{resource_id}].DeleteAsync` | DELETE | `/cloudhsm/licenses/{resource_id}` |
@@ -290,17 +308,27 @@ JWT の生成方法については、下記ドキュメントを参照してく�
    });
    ```
 
-2. 「認証」セクションで作成した `HttpClientRequestAdapter` と `ILoggerFactory` インスタンスを使用して、`CloudHSMClient` のインスタンスを作成します。
+2. 「認証」セクションで作成した `HttpClientRequestAdapter` と `ILoggerFactory` インスタンスを使用して、`CloudHSMClient` のインスタンスを作成します。利用するゾーンを `CloudHSMClient.SakuraCloudZone` で指定します。
 
    ```csharp
-   CloudHSMClient client = new CloudHSMClient(adapter, loggerFactory);
+	  CloudHSMClient client = new CloudHSMClient(
+	   adapter,
+	   CloudHSMClient.SakuraCloudZone.Is1a,
+	   loggerFactory
+   );
    ```
 
    ログを受け取る必要がない場合は、`ILoggerFactory` 引数を省略してインスタンスを作成できます。
 
    ```csharp
-   CloudHSMClient client = new CloudHSMClient(adapter);
+	  CloudHSMClient client = new CloudHSMClient(adapter, CloudHSMClient.SakuraCloudZone.Is1a);
    ```
+
+   利用可能なゾーンは `Is1a` / `Is1b` / `Is1c` / `Tk1a` / `Tk1b` です。
+
+   - ゾーンを明示すると、アダプターの既存の `BaseUrl` は指定ゾーンの URL に更新され、リクエスト構築にも反映されます。
+   - ゾーンを指定しない既存コンストラクターも利用できます。`BaseUrl` が未設定なら `is1a` が使われ、事前設定済みのカスタム URL は保持されます。
+   - `requestAdapter` が null の場合は `ArgumentNullException`、enum 定義外の値の場合は `ArgumentOutOfRangeException` が通信前に発生します。
 
 ### ログ出力と運用上の注意
 
@@ -355,9 +383,9 @@ if (cloudHSMs?.CloudHSMs != null)
 using Sacloud.Sdk.CloudHSM;
 using Sacloud.Sdk.CloudHSM.Models;
 
-WrappedCreateCloudHSM requestBody = new WrappedCreateCloudHSM
+WrappedCreateCloudHSMRequest requestBody = new WrappedCreateCloudHSMRequest
 {
-   CloudHSM = new CreateCloudHSM
+   CloudHSM = new CreateCloudHSMRequest
    {
 	  Name = "example-cloudhsm",
 	  IPv4NetworkAddress = "192.0.2.0",

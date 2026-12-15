@@ -5,6 +5,8 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <IsPackable>false</IsPackable>
+        <!--テスト内でのNull参照警告を抑制-->
+        <NoWarn>$(NoWarn);CS8625</NoWarn>
     </PropertyGroup>
 
     <ItemGroup>

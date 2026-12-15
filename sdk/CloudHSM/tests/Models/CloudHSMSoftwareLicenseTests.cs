@@ -1,4 +1,5 @@
 using System;
+using Sacloud.Sdk.CloudHSM.Tests.Helpers;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Text;
@@ -14,6 +15,10 @@ namespace Sacloud.Sdk.CloudHSM.Tests.Models;
 /// </summary>
 public class CloudHSMSoftwareLicenseTests
 {
+    [Fact]
+    public Task ResponseDatesAndInlineEnums_RespectReadOnly() =>
+        ModelJsonTestHelper.VerifyResponseDatesAndEnums(CloudHSMSoftwareLicense.CreateFromDiscriminatorValue);
+
 
     /// <summary>
     /// GetFieldDeserializersが正しいマッピングを返すことを確認
@@ -92,7 +97,7 @@ public class CloudHSMSoftwareLicenseTests
 
         Assert.True(deserializers.ContainsKey("ServiceClass"));
 
-        parseNode.GetEnumValue<Sacloud.Sdk.CloudHSM.Models.CloudHSMSoftwareLicenseServiceClassEnum>().Returns((Sacloud.Sdk.CloudHSM.Models.CloudHSMSoftwareLicenseServiceClassEnum)0);
+        parseNode.GetEnumValue<CloudHSMSoftwareLicense_ServiceClass>().Returns((CloudHSMSoftwareLicense_ServiceClass)0);
 
         deserializers["ServiceClass"](parseNode);
         Assert.NotNull(model.ServiceClass);
@@ -162,10 +167,10 @@ public class CloudHSMSoftwareLicenseTests
     }
 
     /// <summary>
-    /// 必須プロパティが不足している場合にバリデーションエラーになることを確認
+    /// レスポンスのプロパティが不足していても入力検証しないことを確認
     /// </summary>
     [Fact]
-    public void CloudHSMSoftwareLicense_Validation_WithMissingRequiredProperties_ReturnsValidationErrors()
+    public void CloudHSMSoftwareLicense_Validation_WithMissingProperties_ReturnsNoValidationError()
     {
         var model = new CloudHSMSoftwareLicense();
         var validationContext = new ValidationContext(model);
@@ -173,9 +178,7 @@ public class CloudHSMSoftwareLicenseTests
 
         var isValid = Validator.TryValidateObject(model, validationContext, validationResults, true);
 
-        Assert.False(isValid);
-        Assert.Contains(validationResults, r => r.MemberNames.Contains(nameof(CloudHSMSoftwareLicense.Description)));
-        Assert.Contains(validationResults, r => r.MemberNames.Contains(nameof(CloudHSMSoftwareLicense.Name)));
-        Assert.Contains(validationResults, r => r.MemberNames.Contains(nameof(CloudHSMSoftwareLicense.Tags)));
+        Assert.True(isValid);
+        Assert.Empty(validationResults);
     }
 }

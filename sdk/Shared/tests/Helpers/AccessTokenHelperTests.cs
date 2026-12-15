@@ -24,6 +24,12 @@ public class AccessTokenHelperTests
         _mockLoggerFactory.CreateLogger(Arg.Any<string>()).Returns(_mockLogger);
     }
 
+    /// <summary>
+    /// 指定したステータスコードとJSON本文を返すHttpClientを作成します。
+    /// </summary>
+    /// <param name="statusCode">応答するHTTPステータスコード</param>
+    /// <param name="content">応答するJSON本文</param>
+    /// <returns>フェイクハンドラーを使用するHttpClient</returns>
     private static HttpClient CreateHttpClient(HttpStatusCode statusCode, string content)
     {
         var response = new HttpResponseMessage(statusCode)
@@ -33,6 +39,11 @@ public class AccessTokenHelperTests
         return new HttpClient(new FakeHttpMessageHandler(response));
     }
 
+    /// <summary>
+    /// テスト用のアクセストークンレスポンスJSONを作成します。
+    /// </summary>
+    /// <param name="accessToken">JSONに含めるアクセストークン</param>
+    /// <returns>アクセストークンレスポンスのJSON文字列</returns>
     private static string CreateTokenJson(string accessToken = "test-token")
         => JsonSerializer.Serialize(new { access_token = accessToken, expires_in = 3600, token_type = "Bearer" });
 
@@ -249,6 +260,26 @@ public class AccessTokenHelperTests
     }
 
     /// <summary>
+    /// 既定のトークンエンドポイントへリクエストを送信することを確認
+    /// </summary>
+    [Fact]
+    public async Task GetAccessTokenAsync_WithDefaultTokenEndpoint_SendsRequestToEndpoint()
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(CreateTokenJson(), Encoding.UTF8, "application/json")
+        };
+        Uri? requestUri = null;
+        using var httpClient = new HttpClient(new EndpointCapturingHttpMessageHandler(response, uri => requestUri = uri));
+
+        var result = await AccessTokenHelper.GetAccessTokenAsync("test-jwt", httpClient, _mockLoggerFactory);
+
+        Assert.NotNull(requestUri);
+        Assert.Equal(AccessTokenHelper.TokenEndpoint, requestUri.ToString());
+        Assert.Equal("test-token", result.AccessToken);
+    }
+
+    /// <summary>
     /// 非成功レスポンスの場合に catch (Exception ex) 側のエラーログが出力されないことを確認（二重出力防止）
     /// </summary>
     [Fact]
@@ -392,6 +423,18 @@ public class AccessTokenHelperTests
                 }
             }
             return _response;
+        }
+    }
+
+    /// <summary>
+    /// リクエストURIをキャプチャして固定レスポンスを返すHttpMessageHandlerのフェイク実装。
+    /// </summary>
+    private sealed class EndpointCapturingHttpMessageHandler(HttpResponseMessage response, Action<Uri> captureUri) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            captureUri(request.RequestUri!);
+            return Task.FromResult(response);
         }
     }
 

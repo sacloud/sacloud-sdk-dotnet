@@ -1,66 +1,101 @@
-using Microsoft.Kiota.Serialization;
 using Sacloud.Sdk.AddOn.Models;
 
 namespace Sacloud.Sdk.AddOn.Samples.Samples;
 
-public class WafSample(AddOnClient client)
+public class WafSample(AddOnClient client) : AbstractSample(client)
 {
-    private readonly AddOnClient _client = client;
-
-    public async Task RunAsync()
+    public async Task CreateAsync()
     {
-        // POST WAFサービスリソースの作成
+        Console.WriteLine("\nPOST /security/waf | WAFサービスリソースの作成\n");
+
+        var location = ReadEnumInput<WafRequestBody_location>("デプロイ先のリージョン (japaneast)", "デプロイ先のリージョン");
+        var level = ReadIntInput("価格レベル (1: Standard, 2: Premium)", "価格レベル");
+        Console.WriteLine("ルートのパスパターンを1行ずつ入力してください。空行で入力を終了します。");
+        var patterns = new List<string>();
+        while (true)
+        {
+            var pattern = Console.ReadLine();
+            if (string.IsNullOrEmpty(pattern))
+            {
+                break;
+            }
+            patterns.Add(pattern);
+        }
+        var hostName = ReadRequiredInput("配信元のホスト名");
+        var hostHeader = ReadRequiredInput("配信元のホストヘッダー");
         var body = new WafRequestBody
         {
-            Location = WafRequestBody_location.Japaneast,
-            Profile = new FrontDoorProfile
-            {
-                Level = 1
-            },
+            Location = location,
+            Profile = new FrontDoorProfile { Level = level },
             Endpoint = new FrontDoorEndpoint
             {
                 Route = new FrontDoorRoute
                 {
-                    Patterns = ["/*"],
+                    Patterns = patterns,
                     OriginGroup = new FrontDoorOriginGroup
                     {
-                        Origin = new FrontDoorOrigin
-                        {
-                            HostHeader = "example.com",
-                            HostName = "example.com"
-                        }
+                        Origin = new FrontDoorOrigin { HostName = hostName, HostHeader = hostHeader }
                     }
                 }
             }
         };
+        var response = await _client.Security.Waf.PostAsync(body);
 
-        var createResponse = await _client.Security.Waf.PostAsync(body);
-        var resourceGroupName = createResponse.ResourceGroupName;
-        var deploymentName = createResponse.DeploymentName;
-        Console.WriteLine("WAFサービスリソースの作成情報:");
-        Console.WriteLine($"ResourceGroupName: {createResponse.ResourceGroupName}, DeploymentName: {createResponse.DeploymentName}");
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
 
-        // GET WAFサービスリソース一覧の取得
-        var listResponse = await _client.Security.Waf.GetAsync();
-        Console.WriteLine("WAFサービスリソース一覧:");
-        foreach (var resource in listResponse.Resources)
-        {
-            Console.WriteLine($"ResourceGroupName: {resource.Id.ResourceGroupName}, Location: {resource.Id.Location.Name}");
-        }
+        Console.WriteLine();
+        PrintPostDeploymentResponse(response);
+    }
 
-        // GET 指定されたWAFサービスリソースの取得
-        var getResponse = await _client.Security.Waf[resourceGroupName].GetAsync();
-        var dataJson = await getResponse.Data.SerializeAsJsonStringAsync();
-        Console.WriteLine("指定されたWAFサービスリソース:");
-        Console.WriteLine($"Data: {dataJson}, Url: {getResponse.Url}");
+    public async Task ListAsync()
+    {
+        Console.WriteLine("\nGET /security/waf | WAFサービスリソース一覧の取得\n");
 
-        // GET 指定されたWAFサービスリソースのステータス取得
-        var statusResponse = await _client.Security.Waf.Status[resourceGroupName][deploymentName].GetAsync();
-        Console.WriteLine("指定されたWAFサービスリソースのステータス:");
-        Console.WriteLine($"Id: {statusResponse.Id}, Name: {statusResponse.Name}, ProvisioningState: {statusResponse.Properties?.ProvisioningState}, Timestamp: {statusResponse.Properties?.Timestamp}");
+        var response = await _client.Security.Waf.GetAsync();
 
-        // DELETE 指定されたWAFサービスリソースの削除
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        PrintListResourcesResponse(response);
+    }
+
+    public async Task GetAsync()
+    {
+        Console.WriteLine("\nGET /security/waf/{resourceGroupName} | WAFサービスリソースの取得\n");
+
+        var resourceGroupName = ReadRequiredInput("リソースグループ名");
+        var response = await _client.Security.Waf[resourceGroupName].GetAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        await PrintGetResourceResponseAsync(response);
+    }
+
+    public async Task GetStatusAsync()
+    {
+        Console.WriteLine("\nGET /security/waf/status/{resourceGroupName}/{deploymentName} | WAFサービスリソースのステータス取得\n");
+
+        var resourceGroupName = ReadRequiredInput("リソースグループ名");
+        var deploymentName = ReadRequiredInput("デプロイメント名");
+        var response = await _client.Security.Waf.Status[resourceGroupName][deploymentName].GetAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        PrintDeploymentStatus(response);
+    }
+
+    public async Task DeleteAsync()
+    {
+        Console.WriteLine("\nDELETE /security/waf/{resourceGroupName} | WAFサービスリソースの削除\n");
+
+        var resourceGroupName = ReadRequiredInput("リソースグループ名");
         await _client.Security.Waf[resourceGroupName].DeleteAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
         Console.WriteLine("指定されたWAFサービスリソースの削除が開始されました（レスポンスボディなし）");
     }
 }

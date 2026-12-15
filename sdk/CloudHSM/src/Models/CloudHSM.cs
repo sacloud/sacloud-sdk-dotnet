@@ -5,7 +5,6 @@ using Microsoft.Kiota.Abstractions.Serialization;
 using System.Collections.Generic;
 using System.IO;
 using System;
-using System.ComponentModel.DataAnnotations;
 namespace Sacloud.Sdk.CloudHSM.Models
 {
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
@@ -15,10 +14,10 @@ namespace Sacloud.Sdk.CloudHSM.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>The Availability property</summary>
-        public global::Sacloud.Sdk.CloudHSM.Models.AvailabilityEnum? Availability { get; private set; }
+        /// <summary>* `precreate` - 準備中* `available` - 利用可能* `discontinued` - 廃止</summary>
+        public global::Sacloud.Sdk.CloudHSM.Models.CloudHSM_Availability? Availability { get; private set; }
         /// <summary>The CreatedAt property</summary>
-        public DateTimeOffset? CreatedAt { get; private set; }
+        public DateTimeOffset? CreatedAt { get; set; }
         /// <summary>The Description property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -35,6 +34,14 @@ namespace Sacloud.Sdk.CloudHSM.Models
 #else
         public string ID { get; private set; }
 #endif
+        /// <summary>The InitialData property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::Sacloud.Sdk.CloudHSM.Models.CloudHSMInitialData? InitialData { get; private set; }
+#nullable restore
+#else
+        public global::Sacloud.Sdk.CloudHSM.Models.CloudHSMInitialData InitialData { get; private set; }
+#endif
         /// <summary>The IPv4Address property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -46,45 +53,33 @@ namespace Sacloud.Sdk.CloudHSM.Models
         /// <summary>The IPv4NetworkAddress property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        [Display(Name = "IPv4NetworkAddress")]
-        [LocalizedRequired]
         public string? IPv4NetworkAddress { get; set; }
 #nullable restore
 #else
-        [Display(Name = "IPv4NetworkAddress")]
-        [LocalizedRequired]
         public string IPv4NetworkAddress { get; set; }
 #endif
         /// <summary>The IPv4PrefixLength property</summary>
-        [Display(Name = "IPv4PrefixLength")]
-        [LocalizedRequired]
         public int? IPv4PrefixLength { get; set; }
         /// <summary>The LocalRouter property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public global::Sacloud.Sdk.CloudHSM.Models.CloudHSMLocalRouter? LocalRouter { get; private set; }
+        public global::Sacloud.Sdk.CloudHSM.Models.LocalRouter? LocalRouter { get; private set; }
 #nullable restore
 #else
-        public global::Sacloud.Sdk.CloudHSM.Models.CloudHSMLocalRouter LocalRouter { get; private set; }
+        public global::Sacloud.Sdk.CloudHSM.Models.LocalRouter LocalRouter { get; private set; }
 #endif
         /// <summary>The ModifiedAt property</summary>
-        public DateTimeOffset? ModifiedAt { get; private set; }
+        public DateTimeOffset? ModifiedAt { get; set; }
         /// <summary>The Name property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        [Display(Name = "Name")]
-        [LocalizedRequired]
-        [LocalizedMaxLength(255)]
         public string? Name { get; set; }
 #nullable restore
 #else
-        [Display(Name = "Name")]
-        [LocalizedRequired]
-        [LocalizedMaxLength(255)]
         public string Name { get; set; }
 #endif
-        /// <summary>The ServiceClass property</summary>
-        public global::Sacloud.Sdk.CloudHSM.Models.ServiceClassEnum? ServiceClass { get; private set; }
+        /// <summary>* `cloud/cloudhsm/partition` - Type-L7</summary>
+        public global::Sacloud.Sdk.CloudHSM.Models.CloudHSM_ServiceClass? ServiceClass { get; private set; }
         /// <summary>The Tags property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -118,17 +113,18 @@ namespace Sacloud.Sdk.CloudHSM.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
-                { "Availability", n => { Availability = n.GetEnumValue<global::Sacloud.Sdk.CloudHSM.Models.AvailabilityEnum>(); } },
+                { "Availability", n => { Availability = n.GetEnumValue<global::Sacloud.Sdk.CloudHSM.Models.CloudHSM_Availability>(); } },
                 { "CreatedAt", n => { CreatedAt = n.GetDateTimeOffsetValue(); } },
                 { "Description", n => { Description = n.GetStringValue(); } },
                 { "ID", n => { ID = n.GetStringValue(); } },
                 { "IPv4Address", n => { IPv4Address = n.GetStringValue(); } },
                 { "IPv4NetworkAddress", n => { IPv4NetworkAddress = n.GetStringValue(); } },
                 { "IPv4PrefixLength", n => { IPv4PrefixLength = n.GetIntValue(); } },
-                { "LocalRouter", n => { LocalRouter = n.GetObjectValue<global::Sacloud.Sdk.CloudHSM.Models.CloudHSMLocalRouter>(global::Sacloud.Sdk.CloudHSM.Models.CloudHSMLocalRouter.CreateFromDiscriminatorValue); } },
+                { "InitialData", n => { InitialData = n.GetObjectValue<global::Sacloud.Sdk.CloudHSM.Models.CloudHSMInitialData>(global::Sacloud.Sdk.CloudHSM.Models.CloudHSMInitialData.CreateFromDiscriminatorValue); } },
+                { "LocalRouter", n => { LocalRouter = n.GetObjectValue<global::Sacloud.Sdk.CloudHSM.Models.LocalRouter>(global::Sacloud.Sdk.CloudHSM.Models.LocalRouter.CreateFromDiscriminatorValue); } },
                 { "ModifiedAt", n => { ModifiedAt = n.GetDateTimeOffsetValue(); } },
                 { "Name", n => { Name = n.GetStringValue(); } },
-                { "ServiceClass", n => { ServiceClass = n.GetEnumValue<global::Sacloud.Sdk.CloudHSM.Models.ServiceClassEnum>(); } },
+                { "ServiceClass", n => { ServiceClass = n.GetEnumValue<global::Sacloud.Sdk.CloudHSM.Models.CloudHSM_ServiceClass>(); } },
                 { "Tags", n => { Tags = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
             };
         }
@@ -139,9 +135,11 @@ namespace Sacloud.Sdk.CloudHSM.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
+            writer.WriteDateTimeOffsetValue("CreatedAt", CreatedAt);
             writer.WriteStringValue("Description", Description);
             writer.WriteStringValue("IPv4NetworkAddress", IPv4NetworkAddress);
             writer.WriteIntValue("IPv4PrefixLength", IPv4PrefixLength);
+            writer.WriteDateTimeOffsetValue("ModifiedAt", ModifiedAt);
             writer.WriteStringValue("Name", Name);
             writer.WriteCollectionOfPrimitiveValues<string>("Tags", Tags);
             writer.WriteAdditionalData(AdditionalData);

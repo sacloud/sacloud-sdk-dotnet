@@ -30,13 +30,14 @@ BasicAuthenticationProvider authProvider = new(accessToken, accessTokenSecret);
 
 // 認証プロバイダーを使用してアダプターを初期化
 using HttpClientRequestAdapter adapter = new(authProvider);
-adapter.BaseUrl = "http://localhost:18092/is1b/api/cloud/1.1"; // sakumock-cloudhsmのベースURLに上書きする
-
-// CloudHSMクライアントの初期化
-CloudHSMClient client = new(adapter, loggerFactory);
 
 try
 {
+    // CloudHSMクライアントの初期化
+    // API接続先の選択であり、リソースの物理的な配置・保存先を保証するものではない
+    var zone = SelectZone();
+    var client = new CloudHSMClient(adapter, zone, loggerFactory);
+
     // 操作を実行
     var operations = new CloudHSMOperations(client);
     await operations.RunInteractiveMenuAsync();
@@ -50,4 +51,36 @@ catch (Exception ex)
 {
     Console.WriteLine("-----[エラーが発生しました]-----");
     Console.WriteLine(ex.Message);
+}
+
+/// <summary>
+/// 利用するゾーンを対話的に選択する
+/// </summary>
+static CloudHSMClient.SakuraCloudZone SelectZone()
+{
+    Console.WriteLine("\n使用するゾーンを選択してください:");
+    Console.WriteLine("1. Is1a (石狩第1ゾーン)");
+    Console.WriteLine("2. Is1b (石狩第2ゾーン)");
+    Console.WriteLine("3. Is1c (石狩第3ゾーン)");
+    Console.WriteLine("4. Tk1a (東京第1ゾーン)");
+    Console.WriteLine("5. Tk1b (東京第2ゾーン)");
+    Console.WriteLine("選択 (1 ~ 5 から入力): ");
+
+    var input = Console.ReadLine();
+    switch (input)
+    {
+        case "1":
+            return CloudHSMClient.SakuraCloudZone.Is1a;
+        case "2":
+            return CloudHSMClient.SakuraCloudZone.Is1b;
+        case "3":
+            return CloudHSMClient.SakuraCloudZone.Is1c;
+        case "4":
+            return CloudHSMClient.SakuraCloudZone.Tk1a;
+        case "5":
+            return CloudHSMClient.SakuraCloudZone.Tk1b;
+        default:
+            Console.WriteLine("無効な番号のため Is1a を使用します。");
+            return CloudHSMClient.SakuraCloudZone.Is1a;
+    }
 }

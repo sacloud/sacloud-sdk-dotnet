@@ -200,27 +200,6 @@ public class WithResource_ItemRequestBuilderTests
     }
 
     /// <summary>
-    /// ToDeleteRequestInformationがDELETEメソッドで正しいRequestInformationを作成することを確認
-    /// </summary>
-    [Fact]
-    public void ToDeleteRequestInformation_CreatesRequestInformationWithDeleteMethod()
-    {
-        var requestAdapter = Substitute.For<IRequestAdapter>();
-        requestAdapter.BaseUrl = "https://api.example.com";
-        var pathParameters = new Dictionary<string, object>
-        {
-            { "baseurl", "https://api.example.com" },
-            { "resource_id", "test-resource-id" }
-        };
-        var builder = new WithResource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-
-        var requestInfo = builder.ToDeleteRequestInformation();
-
-        Assert.NotNull(requestInfo);
-        Assert.Equal(Method.DELETE, requestInfo.HttpMethod);
-    }
-
-    /// <summary>
     /// ToGetRequestInformationがGETメソッドで正しいRequestInformationを作成することを確認
     /// </summary>
     [Fact]
@@ -397,29 +376,6 @@ public class WithResource_ItemRequestBuilderTests
     }
 
     /// <summary>
-    /// DeleteAsyncが正常に実行されることを確認
-    /// </summary>
-    [Fact]
-    public async Task DeleteAsync_ExecutesSuccessfully()
-    {
-        var requestAdapter = Substitute.For<IRequestAdapter>();
-        requestAdapter.BaseUrl = "https://api.example.com";
-        var pathParameters = new Dictionary<string, object>
-        {
-            { "baseurl", "https://api.example.com" },
-            { "resource_id", "test-resource-id" }
-        };
-        var builder = new WithResource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-
-        await builder.DeleteAsync();
-
-        await requestAdapter.Received(1).SendNoContentAsync(
-            Arg.Any<RequestInformation>(),
-            Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
-            Arg.Any<CancellationToken>());
-    }
-
-    /// <summary>
     /// PutAsyncが結果を返すことを確認
     /// </summary>
     [Fact]
@@ -446,75 +402,6 @@ public class WithResource_ItemRequestBuilderTests
 
         Assert.NotNull(result);
         Assert.Same(expectedResult, result);
-    }
-
-    /// <summary>
-    /// DeleteAsyncが開始・成功ログを出力することを確認
-    /// </summary>
-    [Fact]
-    public async Task DeleteAsync_LogsStartAndSuccess()
-    {
-        var requestAdapter = Substitute.For<IRequestAdapter>();
-        requestAdapter.BaseUrl = "https://api.example.com";
-        var pathParameters = new Dictionary<string, object>
-        {
-            { "baseurl", "https://api.example.com" },
-            { "resource_id", "test-resource-id" }
-        };
-        var builder = new WithResource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-
-        await builder.DeleteAsync();
-
-        _mockLogger.Received(1).Log(
-            LogLevel.Information,
-            Arg.Any<EventId>(),
-            Arg.Is<object>(state =>
-                System.Text.RegularExpressions.Regex.IsMatch(
-                    state.ToString()!,
-                    @"^キー情報の削除を開始します。 \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z$")),
-            null,
-            Arg.Any<Func<object, Exception?, string>>());
-        _mockLogger.Received(1).Log(
-            LogLevel.Information,
-            Arg.Any<EventId>(),
-            Arg.Is<object>(state =>
-                System.Text.RegularExpressions.Regex.IsMatch(
-                    state.ToString()!,
-                    @"^キー情報の削除が完了しました。 \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z \[StatusCode, 204\]$")),
-            null,
-            Arg.Any<Func<object, Exception?, string>>());
-    }
-
-    /// <summary>
-    /// DeleteAsyncでAPIエラーが発生した場合にエラーログを出力することを確認
-    /// </summary>
-    [Fact]
-    public async Task DeleteAsync_WithApiError_LogsError()
-    {
-        var requestAdapter = Substitute.For<IRequestAdapter>();
-        requestAdapter.BaseUrl = "https://api.example.com";
-        var pathParameters = new Dictionary<string, object>
-        {
-            { "baseurl", "https://api.example.com" },
-            { "resource_id", "test-resource-id" }
-        };
-        var builder = new WithResource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var expectedException = new ApiError { ResponseStatusCode = 404 };
-
-        requestAdapter.SendNoContentAsync(
-            Arg.Any<RequestInformation>(),
-            Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
-            Arg.Any<CancellationToken>()
-        ).ThrowsAsync(expectedException);
-
-        await Assert.ThrowsAsync<ApiError>(async () => await builder.DeleteAsync());
-
-        _mockLogger.Received(1).Log(
-            LogLevel.Error,
-            Arg.Any<EventId>(),
-            Arg.Is<object>(state => state.ToString()!.Contains("キー情報削除のAPIエラーが発生しました。")),
-            Arg.Any<ApiException>(),
-            Arg.Any<Func<object, Exception?, string>>());
     }
 
     /// <summary>
@@ -674,41 +561,6 @@ public class WithResource_ItemRequestBuilderTests
     }
 
     /// <summary>
-    /// DeleteAsyncでその他のエラーが発生した場合にエラーログを出力することを確認
-    /// </summary>
-    [Fact]
-    public async Task DeleteAsync_WithOtherError_LogsError()
-    {
-        var requestAdapter = Substitute.For<IRequestAdapter>();
-        requestAdapter.BaseUrl = "https://api.example.com";
-        var pathParameters = new Dictionary<string, object>
-        {
-            { "baseurl", "https://api.example.com" },
-            { "resource_id", "test-resource-id" }
-        };
-        var builder = new WithResource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var expectedException = new Exception("Test error");
-
-        requestAdapter.SendNoContentAsync(
-            Arg.Any<RequestInformation>(),
-            Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
-            Arg.Any<CancellationToken>()
-        ).ThrowsAsync(expectedException);
-
-        await Assert.ThrowsAsync<Exception>(async () => await builder.DeleteAsync());
-
-        _mockLogger.Received(1).Log(
-            LogLevel.Error,
-            Arg.Any<EventId>(),
-            Arg.Is<object>(state =>
-                System.Text.RegularExpressions.Regex.IsMatch(
-                    state.ToString()!,
-                    @"^キー情報の削除中にエラーが発生しました。 \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z$")),
-            Arg.Any<Exception>(),
-            Arg.Any<Func<object, Exception?, string>>());
-    }
-
-    /// <summary>
     /// GetAsyncでその他のエラーが発生した場合にエラーログを出力することを確認
     /// </summary>
     [Fact]
@@ -778,39 +630,6 @@ public class WithResource_ItemRequestBuilderTests
                     state.ToString()!,
                     @"^キー情報の更新中にエラーが発生しました。 \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z$")),
             Arg.Any<Exception>(),
-            Arg.Any<Func<object, Exception?, string>>());
-    }
-
-    /// <summary>
-    /// DeleteAsyncのパスパラメータにresource_idがないか無効な値を入力した場合に例外がスローされることを確認
-    /// </summary>
-    [Theory]
-    [InlineData("invalidKey", "test-value")]
-    [InlineData("resource_id", "")]
-    [InlineData("resource_id", " ")]
-    [InlineData("resource_id", "　")]
-    public async Task DeleteAsync_WithInvalidPathParameters_ThrowsValidationException(string pathParameterKey, string pathParameterValue)
-    {
-        var requestAdapter = Substitute.For<IRequestAdapter>();
-        requestAdapter.BaseUrl = "https://api.example.com";
-        var pathParameters = new Dictionary<string, object>
-        {
-            { "baseurl", "https://api.example.com" },
-            { pathParameterKey, pathParameterValue }
-        };
-        var builder = new WithResource_ItemRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-
-        var exception = await Assert.ThrowsAsync<ValidationException>(async () =>
-        {
-            await builder.DeleteAsync();
-        });
-
-        Assert.Equal("リソースIDを入力してください。", exception.Message);
-        _mockLogger.Received(1).Log(
-            LogLevel.Warning,
-            Arg.Any<EventId>(),
-            Arg.Is<object>(state => state.ToString() == "リソースIDを入力してください。"),
-            null,
             Arg.Any<Func<object, Exception?, string>>());
     }
 

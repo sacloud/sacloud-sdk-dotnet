@@ -1,47 +1,72 @@
-using Microsoft.Kiota.Serialization;
 using Sacloud.Sdk.AddOn.Models;
 
 namespace Sacloud.Sdk.AddOn.Samples.Samples;
 
-public class EtlSample(AddOnClient client)
+public class EtlSample(AddOnClient client) : AbstractSample(client)
 {
-    private readonly AddOnClient _client = client;
-
-    public async Task RunAsync()
+    public async Task CreateAsync()
     {
-        // POST データETLリソースの作成
-        var body = new EtlPostRequestBody
-        {
-            Location = EtlPostRequestBody_location.Japaneast
-        };
+        Console.WriteLine("\nPOST /analytics/etl | データETLリソースの作成\n");
 
-        var createResponse = await _client.Analytics.Etl.PostAsync(body);
-        var resourceGroupName = createResponse.ResourceGroupName;
-        var deploymentName = createResponse.DeploymentName;
-        Console.WriteLine("データETLリソースの作成情報:");
-        Console.WriteLine($"ResourceGroupName: {createResponse.ResourceGroupName}, DeploymentName: {createResponse.DeploymentName}");
+        var location = ReadEnumInput<EtlPostRequestBody_location>("デプロイ先のリージョン (japaneast)", "デプロイ先のリージョン");
+        var body = new EtlPostRequestBody { Location = location };
+        var response = await _client.Analytics.Etl.PostAsync(body);
 
-        // GET データETLリソース一覧の取得
-        var listResponse = await _client.Analytics.Etl.GetAsync();
-        Console.WriteLine("データETLリソース一覧:");
-        foreach (var resource in listResponse.Resources)
-        {
-            Console.WriteLine($"ResourceGroupName: {resource.Id.ResourceGroupName}, Location: {resource.Id.Location.Name}");
-        }
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
 
-        // GET 指定されたデータETLリソースの取得
-        var getResponse = await _client.Analytics.Etl[resourceGroupName].GetAsync();
-        var dataJson = await getResponse.Data.SerializeAsJsonStringAsync();
-        Console.WriteLine("指定されたデータETLリソース:");
-        Console.WriteLine($"Data: {dataJson}, Url: {getResponse.Url}");
+        Console.WriteLine();
+        PrintPostDeploymentResponse(response);
+    }
 
-        // GET 指定されたデータETLリソースのステータス取得
-        var statusResponse = await _client.Analytics.Etl.Status[resourceGroupName][deploymentName].GetAsync();
-        Console.WriteLine("指定されたデータETLリソースのステータス:");
-        Console.WriteLine($"Id: {statusResponse.Id}, Name: {statusResponse.Name}, ProvisioningState: {statusResponse.Properties?.ProvisioningState}, Timestamp: {statusResponse.Properties?.Timestamp}");
+    public async Task ListAsync()
+    {
+        Console.WriteLine("\nGET /analytics/etl | データETLリソース一覧の取得\n");
 
-        // DELETE 指定されたデータETLリソースの削除
+        var response = await _client.Analytics.Etl.GetAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        PrintListResourcesResponse(response);
+    }
+
+    public async Task GetAsync()
+    {
+        Console.WriteLine("\nGET /analytics/etl/{resourceGroupName} | データETLリソースの取得\n");
+
+        var resourceGroupName = ReadRequiredInput("リソースグループ名");
+        var response = await _client.Analytics.Etl[resourceGroupName].GetAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        await PrintGetResourceResponseAsync(response);
+    }
+
+    public async Task GetStatusAsync()
+    {
+        Console.WriteLine("\nGET /analytics/etl/status/{resourceGroupName}/{deploymentName} | データETLリソースのステータス取得\n");
+
+        var resourceGroupName = ReadRequiredInput("リソースグループ名");
+        var deploymentName = ReadRequiredInput("デプロイメント名");
+        var response = await _client.Analytics.Etl.Status[resourceGroupName][deploymentName].GetAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        PrintDeploymentStatus(response);
+    }
+
+    public async Task DeleteAsync()
+    {
+        Console.WriteLine("\nDELETE /analytics/etl/{resourceGroupName} | データETLリソースの削除\n");
+
+        var resourceGroupName = ReadRequiredInput("リソースグループ名");
         await _client.Analytics.Etl[resourceGroupName].DeleteAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
         Console.WriteLine("指定されたデータETLリソースの削除が開始されました（レスポンスボディなし）");
     }
 }

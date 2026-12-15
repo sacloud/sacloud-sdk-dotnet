@@ -5,10 +5,14 @@
     </PropertyGroup>
     <ItemGroup>
 		<!-- src プロジェクト用 NuGet パッケージ -->
+		<PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
 		<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.1" />
+		<PackageVersion Include="Microsoft.IdentityModel.Tokens" Version="8.22.0" />
 		<PackageVersion Include="Microsoft.Kiota.Bundle" Version="1.22.2" />
-		<PackageVersion Include="Sacloud.Sdk.Shared" Version="0.1.10" />
+		<PackageVersion Include="Sacloud.Sdk.Shared" Version="0.1.12" />
 		<PackageVersion Include="System.ComponentModel.Annotations" Version="5.0.0" />
+		<PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.22.0" />
+		<PackageVersion Include="YamlDotNet" Version="18.1.0" />
 		
 		<!-- tests プロジェクト用 NuGet パッケージ -->
 		<PackageVersion Include="coverlet.collector" Version="6.0.4" />

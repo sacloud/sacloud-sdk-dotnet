@@ -13,7 +13,7 @@
 - 対象サービス名: `KMS` (Key Management Service)
 - サービス概要:
   - 暗号鍵の作成・管理・暗号化・復号を行うためのサービスです。
-  - 鍵ローテーションやステータス変更、削除予約などの運用操作に対応します。
+    - 鍵ローテーションやステータス変更、削除スケジュール設定などの運用操作に対応します。
 - 本 SDK の目的:
   - さくらのクラウド「KMS」向けの C# API クライアントライブラリ `Sacloud.Sdk.KMS` を提供します。
   - 内部的には OpenAPI 定義から Kiota で生成された `RequestBuilder` / `Models` を土台としていますが、通常の SDK 利用時にこれらの実装詳細を意識する必要はありません。
@@ -24,10 +24,10 @@
 ### 本 SDK で対応している API バージョン情報
 
 - OpenAPI 定義:
-    - ファイルパス: `sdk/KMS/openapi-spec/1.2.0/security-encryption-api.yaml`
+    - ファイルパス: `sdk/KMS/openapi-spec/1.3.0/security-encryption-api.yaml`
     - OpenAPI バージョン: 3.0.3
 - KMSのAPIバージョン:
-    - `info.version`:`1.2.0`
+    - `info.version`:`1.3.0`
 - ベース URL:
   - `https://secure.sakura.ad.jp/cloud/zone/{zone}/api/cloud/1.1`
   - 本 SDK からのすべての API 呼び出しは、上記ベース URL を基点として実行されます。
@@ -149,7 +149,7 @@ catch (Exception ex)
 ```sh
 dotnet run
 ```
-より詳細な認証手順や、 KMS キーの作成・更新・削除などの操作については、 後述の「使用方法」セクションを参照してください。
+より詳細な認証手順や、 KMS キーの作成・更新・削除スケジュール設定などの操作については、 後述の「使用方法」セクションを参照してください。
 より多くの操作例や対話的なメニュー形式での実行例については、 リポジトリ内のサンプルプロジェクトを参照してください。
 
 - サンプルプロジェクト: `sdk/KMS/samples/`
@@ -170,7 +170,6 @@ dotnet run --project sdk/KMS/samples/KMS.Samples.csproj
 | `Kms.Keys.PostAsync` | POST | `/kms/keys` |
 | `Kms.Keys[{resource_id}].GetAsync` | GET | `/kms/keys/{resource_id}` |
 | `Kms.Keys[{resource_id}].PutAsync` | PUT | `/kms/keys/{resource_id}` |
-| `Kms.Keys[{resource_id}].DeleteAsync` | DELETE | `/kms/keys/{resource_id}` |
 | `Kms.Keys[{resource_id}].Encrypt.PostAsync` | POST | `/kms/keys/{resource_id}/encrypt` |
 | `Kms.Keys[{resource_id}].Decrypt.PostAsync` | POST | `/kms/keys/{resource_id}/decrypt` |
 | `Kms.Keys[{resource_id}].Rotate.PostAsync` | POST | `/kms/keys/{resource_id}/rotate` |

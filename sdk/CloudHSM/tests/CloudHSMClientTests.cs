@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Kiota.Abstractions;
 using NSubstitute;
 using Sacloud.Sdk.CloudHSM;
-using System.Reflection;
 
 namespace Sacloud.Sdk.CloudHSM.Tests;
 
@@ -30,15 +29,17 @@ public class CloudHSMClientTests
     /// <summary>
     /// コンストラクタがBaseUrlを設定することを確認
     /// </summary>
-    [Fact]
-    public void Constructor_SetsDefaultBaseUrl_WhenBaseUrlIsEmpty()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Constructor_SetsDefaultBaseUrl_WhenBaseUrlIsEmpty(string? initialBaseUrl)
     {
         var requestAdapter = Substitute.For<IRequestAdapter>();
-        requestAdapter.BaseUrl = string.Empty;
+        requestAdapter.BaseUrl = initialBaseUrl!;
 
-        _ = new CloudHSMClient(requestAdapter);
+        var client = new TestCloudHSMClient(requestAdapter);
 
-        Assert.Equal("https://secure.sakura.ad.jp/cloud/zone/is1a/api/cloud/1.1", requestAdapter.BaseUrl);
+        AssertEndpoint(client, requestAdapter, "https://secure.sakura.ad.jp/cloud/zone/is1a/api/cloud/1.1");
     }
 
     /// <summary>
@@ -51,9 +52,9 @@ public class CloudHSMClientTests
         var customBaseUrl = "https://custom.api.example.com";
         requestAdapter.BaseUrl = customBaseUrl;
 
-        _ = new CloudHSMClient(requestAdapter);
+        var client = new TestCloudHSMClient(requestAdapter);
 
-        Assert.Equal(customBaseUrl, requestAdapter.BaseUrl);
+        AssertEndpoint(client, requestAdapter, customBaseUrl);
     }
 
     /// <summary>
@@ -121,10 +122,10 @@ public class CloudHSMClientTests
     }
 
     /// <summary>
-    /// クライアントに指定したLoggerFactoryがすべての子RequestBuilderで使用されることを確認
+    /// クライアントに指定したLoggerFactoryがCloudhsmRequestBuilderで使用されることを確認
     /// </summary>
     [Fact]
-    public void RequestBuilderNavigation_PropagatesLoggerFactoryToAllChildBuilders()
+    public void Cloudhsm_PropagatesLoggerFactory()
     {
         var requestAdapter = Substitute.For<IRequestAdapter>();
         requestAdapter.BaseUrl = "https://api.example.com";
@@ -132,53 +133,161 @@ public class CloudHSMClientTests
         loggerFactory.CreateLogger(Arg.Any<string>()).Returns(Substitute.For<ILogger>());
         var client = new CloudHSMClient(requestAdapter, loggerFactory);
 
-        _ = client.Cloudhsm.Cloudhsms["cloudhsm-resource-id"].Clients["client-id"];
-        _ = client.Cloudhsm.Cloudhsms["cloudhsm-resource-id"].Peers["peer-id"];
-        _ = client.Cloudhsm.Licenses["resource-id"];
+        _ = client.Cloudhsm;
 
-        loggerFactory.Received(13).CreateLogger(Arg.Any<string>());
-        loggerFactory.Received().CreateLogger(Arg.Is<string>(category => category.Contains("ClientsItemRequestBuilder")));
-        loggerFactory.Received().CreateLogger(Arg.Is<string>(category => category.Contains("WithPeer_ItemRequestBuilder")));
-        loggerFactory.Received().CreateLogger(Arg.Is<string>(category => category.Contains("WithResource_ItemRequestBuilder")));
+        loggerFactory.Received(1).CreateLogger(typeof(global::Sacloud.Sdk.CloudHSM.Cloudhsm.CloudhsmRequestBuilder).FullName!);
+        loggerFactory.Received(1).CreateLogger(Arg.Any<string>());
     }
 
     /// <summary>
-    /// すべてのRequestBuilderがPathParameters版とRawUrl版でLoggerFactoryを必須とすることを確認
+    /// 各ゾーンのBaseUrl、パスパラメーター、構築URIが一致することを確認
     /// </summary>
-    [Fact]
-    public void RequestBuilderConstructors_WithNullLoggerFactory_ThrowArgumentNullException()
+    [Theory]
+    [InlineData(CloudHSMClient.SakuraCloudZone.Is1a, "https://secure.sakura.ad.jp/cloud/zone/is1a/api/cloud/1.1")]
+    [InlineData(CloudHSMClient.SakuraCloudZone.Is1b, "https://secure.sakura.ad.jp/cloud/zone/is1b/api/cloud/1.1")]
+    [InlineData(CloudHSMClient.SakuraCloudZone.Is1c, "https://secure.sakura.ad.jp/cloud/zone/is1c/api/cloud/1.1")]
+    [InlineData(CloudHSMClient.SakuraCloudZone.Tk1a, "https://secure.sakura.ad.jp/cloud/zone/tk1a/api/cloud/1.1")]
+    [InlineData(CloudHSMClient.SakuraCloudZone.Tk1b, "https://secure.sakura.ad.jp/cloud/zone/tk1b/api/cloud/1.1")]
+    public void Constructor_WithZone_SetsBaseUrlPathParametersAndRequestUri(CloudHSMClient.SakuraCloudZone zone, string expectedUrl)
     {
         var requestAdapter = Substitute.For<IRequestAdapter>();
-        var requestBuilderTypes = new[]
+        requestAdapter.BaseUrl = string.Empty;
+
+        var client = new TestCloudHSMClient(requestAdapter, zone);
+
+        AssertEndpoint(client, requestAdapter, expectedUrl);
+    }
+
+    /// <summary>
+    /// 各ゾーンの明示指定が設定済みのBaseUrlを上書きすることを確認
+    /// </summary>
+    [Theory]
+    [InlineData(CloudHSMClient.SakuraCloudZone.Is1a, "https://secure.sakura.ad.jp/cloud/zone/is1a/api/cloud/1.1")]
+    [InlineData(CloudHSMClient.SakuraCloudZone.Is1b, "https://secure.sakura.ad.jp/cloud/zone/is1b/api/cloud/1.1")]
+    [InlineData(CloudHSMClient.SakuraCloudZone.Is1c, "https://secure.sakura.ad.jp/cloud/zone/is1c/api/cloud/1.1")]
+    [InlineData(CloudHSMClient.SakuraCloudZone.Tk1a, "https://secure.sakura.ad.jp/cloud/zone/tk1a/api/cloud/1.1")]
+    [InlineData(CloudHSMClient.SakuraCloudZone.Tk1b, "https://secure.sakura.ad.jp/cloud/zone/tk1b/api/cloud/1.1")]
+    public void Constructor_WithZone_OverridesExistingBaseUrl(CloudHSMClient.SakuraCloudZone zone, string expectedUrl)
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://custom.api.example.com";
+
+        var client = new TestCloudHSMClient(requestAdapter, zone);
+
+        AssertEndpoint(client, requestAdapter, expectedUrl);
+    }
+
+    /// <summary>
+    /// 未定義ゾーンはアダプターやロガーを使用する前に例外となることを確認
+    /// </summary>
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(999)]
+    [InlineData(int.MaxValue)]
+    public void Constructor_WithUnsupportedZone_ThrowsBeforeUsingAdapter(int zone)
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        const string customBaseUrl = "https://custom.api.example.com";
+        requestAdapter.BaseUrl = customBaseUrl;
+        requestAdapter.ClearReceivedCalls();
+        var loggerFactory = Substitute.For<ILoggerFactory>();
+
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+            new CloudHSMClient(requestAdapter, (CloudHSMClient.SakuraCloudZone)zone, loggerFactory));
+
+        Assert.Equal("zone", exception.ParamName);
+        Assert.Equal((CloudHSMClient.SakuraCloudZone)zone, exception.ActualValue);
+        Assert.Empty(requestAdapter.ReceivedCalls());
+        Assert.Empty(loggerFactory.ReceivedCalls());
+        Assert.Equal(customBaseUrl, requestAdapter.BaseUrl);
+    }
+
+    /// <summary>
+    /// nullアダプターはゾーンの解決やロガーの使用より前に例外となることを確認
+    /// </summary>
+    [Theory]
+    [InlineData(CloudHSMClient.SakuraCloudZone.Is1a)]
+    [InlineData(CloudHSMClient.SakuraCloudZone.Is1b)]
+    [InlineData(CloudHSMClient.SakuraCloudZone.Is1c)]
+    [InlineData(CloudHSMClient.SakuraCloudZone.Tk1a)]
+    [InlineData(CloudHSMClient.SakuraCloudZone.Tk1b)]
+    [InlineData((CloudHSMClient.SakuraCloudZone)999)]
+    public void Constructor_WithZoneNullRequestAdapter_ThrowsArgumentNullException(CloudHSMClient.SakuraCloudZone zone)
+    {
+        var loggerFactory = Substitute.For<ILoggerFactory>();
+
+        var exception = Assert.Throws<ArgumentNullException>(() => new CloudHSMClient(null!, zone, loggerFactory));
+
+        Assert.Equal("requestAdapter", exception.ParamName);
+        Assert.Empty(loggerFactory.ReceivedCalls());
+    }
+
+    /// <summary>
+    /// ゾーン指定時もロガーの省略と明示的なnullが利用できることを確認
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Constructor_WithZoneAndNullLoggerFactory_InitializesSuccessfully(bool explicitNull)
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+
+        var client = explicitNull
+            ? new CloudHSMClient(requestAdapter, CloudHSMClient.SakuraCloudZone.Is1c, null)
+            : new CloudHSMClient(requestAdapter, CloudHSMClient.SakuraCloudZone.Is1c);
+
+        Assert.Equal(
+            new Uri("https://secure.sakura.ad.jp/cloud/zone/is1c/api/cloud/1.1/cloudhsm/cloudhsms"),
+            client.Cloudhsm.Cloudhsms.ToGetRequestInformation().URI);
+    }
+
+    /// <summary>
+    /// ゾーン指定時も同じLoggerFactoryが子のRequestBuilderに引き渡されることを確認
+    /// </summary>
+    [Fact]
+    public void Constructor_WithZone_PropagatesLoggerFactory()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        var loggerFactory = Substitute.For<ILoggerFactory>();
+        loggerFactory.CreateLogger(Arg.Any<string>()).Returns(Substitute.For<ILogger>());
+        var client = new CloudHSMClient(requestAdapter, CloudHSMClient.SakuraCloudZone.Is1c, loggerFactory);
+
+        _ = client.Cloudhsm.Cloudhsms.ToGetRequestInformation();
+
+        loggerFactory.Received(1).CreateLogger(typeof(global::Sacloud.Sdk.CloudHSM.Cloudhsm.CloudhsmRequestBuilder).FullName!);
+        loggerFactory.Received(1).CreateLogger(typeof(global::Sacloud.Sdk.CloudHSM.Cloudhsm.Cloudhsms.CloudhsmsRequestBuilder).FullName!);
+        loggerFactory.Received(2).CreateLogger(Arg.Any<string>());
+    }
+
+    /// <summary>
+    /// 実際の生成コードが構築するURIとクライアントの設定を確認
+    /// </summary>
+    private static void AssertEndpoint(TestCloudHSMClient client, IRequestAdapter requestAdapter, string expectedUrl)
+    {
+        Assert.Equal(expectedUrl, requestAdapter.BaseUrl);
+        Assert.True(client.ExposedPathParameters.TryGetValue("baseurl", out var baseUrl));
+        Assert.Equal(expectedUrl, baseUrl);
+        Assert.Equal(new Uri($"{expectedUrl}/cloudhsm/cloudhsms"), client.Cloudhsm.Cloudhsms.ToGetRequestInformation().URI);
+    }
+
+    private sealed class TestCloudHSMClient : CloudHSMClient
+    {
+        /// <summary>
+        /// 既存のコンストラクターで初期化
+        /// </summary>
+        public TestCloudHSMClient(IRequestAdapter requestAdapter)
+            : base(requestAdapter)
         {
-            typeof(global::Sacloud.Sdk.CloudHSM.Cloudhsm.CloudhsmRequestBuilder),
-            typeof(global::Sacloud.Sdk.CloudHSM.Cloudhsm.Cloudhsms.CloudhsmsRequestBuilder),
-            typeof(global::Sacloud.Sdk.CloudHSM.Cloudhsm.Cloudhsms.Item.Cloudhsm_resource_ItemRequestBuilder),
-            typeof(global::Sacloud.Sdk.CloudHSM.Cloudhsm.Cloudhsms.Item.Clients.ClientsRequestBuilder),
-            typeof(global::Sacloud.Sdk.CloudHSM.Cloudhsm.Cloudhsms.Item.Clients.Item.ClientsItemRequestBuilder),
-            typeof(global::Sacloud.Sdk.CloudHSM.Cloudhsm.Cloudhsms.Item.Peers.PeersRequestBuilder),
-            typeof(global::Sacloud.Sdk.CloudHSM.Cloudhsm.Cloudhsms.Item.Peers.Item.WithPeer_ItemRequestBuilder),
-            typeof(global::Sacloud.Sdk.CloudHSM.Cloudhsm.Licenses.LicensesRequestBuilder),
-            typeof(global::Sacloud.Sdk.CloudHSM.Cloudhsm.Licenses.Item.WithResource_ItemRequestBuilder),
-        };
-
-        foreach (var requestBuilderType in requestBuilderTypes)
-        {
-            var constructors = requestBuilderType.GetConstructors();
-            Assert.Equal(2, constructors.Length);
-
-            foreach (var constructor in constructors)
-            {
-                var firstParameter = constructor.GetParameters()[0];
-                var firstArgument = firstParameter.ParameterType == typeof(string)
-                    ? "https://api.example.com"
-                    : Activator.CreateInstance(firstParameter.ParameterType)!;
-
-                var exception = Assert.Throws<TargetInvocationException>(() =>
-                    constructor.Invoke(new object?[] { firstArgument, requestAdapter, null }));
-
-                Assert.IsType<ArgumentNullException>(exception.InnerException);
-            }
         }
+
+        /// <summary>
+        /// ゾーン指定コンストラクターで初期化
+        /// </summary>
+        public TestCloudHSMClient(IRequestAdapter requestAdapter, SakuraCloudZone zone)
+            : base(requestAdapter, zone)
+        {
+        }
+
+        public IDictionary<string, object> ExposedPathParameters => PathParameters;
     }
 }

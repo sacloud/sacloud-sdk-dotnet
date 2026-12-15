@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using Sacloud.Sdk.CloudHSM.Tests.Helpers;
 using System.Collections.Generic;
 using System.Text;
 using Microsoft.Kiota.Abstractions.Serialization;
@@ -13,6 +14,27 @@ namespace Sacloud.Sdk.CloudHSM.Tests.Models;
 /// </summary>
 public class CloudHSMTests
 {
+    [Fact]
+    public async Task ReadOnlyObjects_DeserializeButAreNotSerialized()
+    {
+        var model = await ModelJsonTestHelper.Parse("""{"InitialData":{"PartitionName":"partition","PartitionID":"id","Certificate":"certificate"},"LocalRouter":{"ResourceID":"router","SecretKey":"secret"}}""", global::Sacloud.Sdk.CloudHSM.Models.CloudHSM.CreateFromDiscriminatorValue);
+        Assert.Equal("partition", model.InitialData!.PartitionName);
+        Assert.Equal("id", model.InitialData.PartitionID);
+        Assert.Equal("certificate", model.InitialData.Certificate);
+        Assert.Equal("router", model.LocalRouter!.ResourceID);
+        Assert.Equal("secret", model.LocalRouter.SecretKey);
+        using var json = ModelJsonTestHelper.Serialize(model);
+        Assert.False(json.RootElement.TryGetProperty("InitialData", out _));
+        Assert.False(json.RootElement.TryGetProperty("LocalRouter", out _));
+        var nullModel = await ModelJsonTestHelper.Parse("""{"InitialData":null,"LocalRouter":null}""", global::Sacloud.Sdk.CloudHSM.Models.CloudHSM.CreateFromDiscriminatorValue);
+        Assert.Null(nullModel.InitialData);
+        Assert.Null(nullModel.LocalRouter);
+    }
+
+    [Fact]
+    public Task ResponseDatesAndInlineEnums_RespectReadOnly() =>
+        ModelJsonTestHelper.VerifyResponseDatesAndEnums(global::Sacloud.Sdk.CloudHSM.Models.CloudHSM.CreateFromDiscriminatorValue);
+
 
     /// <summary>
     /// GetFieldDeserializersが正しいマッピングを返すことを確認
@@ -24,7 +46,8 @@ public class CloudHSMTests
         var deserializers = model.GetFieldDeserializers();
 
         Assert.NotNull(deserializers);
-        Assert.Equal(12, deserializers.Count);
+        Assert.Equal(13, deserializers.Count);
+        Assert.True(deserializers.ContainsKey("InitialData"));
         Assert.True(deserializers.ContainsKey("Availability"));
         Assert.True(deserializers.ContainsKey("CreatedAt"));
         Assert.True(deserializers.ContainsKey("Description"));
@@ -61,7 +84,7 @@ public class CloudHSMTests
 
         Assert.True(deserializers.ContainsKey("Availability"));
 
-        parseNode.GetEnumValue<Sacloud.Sdk.CloudHSM.Models.AvailabilityEnum>().Returns((Sacloud.Sdk.CloudHSM.Models.AvailabilityEnum)0);
+        parseNode.GetEnumValue<CloudHSM_Availability>().Returns((CloudHSM_Availability)0);
 
         deserializers["Availability"](parseNode);
         Assert.NotNull(model.Availability);
@@ -110,7 +133,7 @@ public class CloudHSMTests
 
         Assert.True(deserializers.ContainsKey("LocalRouter"));
 
-        parseNode.GetObjectValue<Sacloud.Sdk.CloudHSM.Models.CloudHSMLocalRouter>(Arg.Any<ParsableFactory<Sacloud.Sdk.CloudHSM.Models.CloudHSMLocalRouter>>()).Returns(Substitute.For<Sacloud.Sdk.CloudHSM.Models.CloudHSMLocalRouter>());
+        parseNode.GetObjectValue<LocalRouter>(Arg.Any<ParsableFactory<LocalRouter>>()).Returns(new LocalRouter());
 
         deserializers["LocalRouter"](parseNode);
         Assert.NotNull(model.LocalRouter);
@@ -131,7 +154,7 @@ public class CloudHSMTests
 
         Assert.True(deserializers.ContainsKey("ServiceClass"));
 
-        parseNode.GetEnumValue<Sacloud.Sdk.CloudHSM.Models.ServiceClassEnum>().Returns((Sacloud.Sdk.CloudHSM.Models.ServiceClassEnum)0);
+        parseNode.GetEnumValue<CloudHSM_ServiceClass>().Returns((CloudHSM_ServiceClass)0);
 
         deserializers["ServiceClass"](parseNode);
         Assert.NotNull(model.ServiceClass);

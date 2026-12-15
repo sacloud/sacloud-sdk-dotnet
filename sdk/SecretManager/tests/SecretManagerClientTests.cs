@@ -74,6 +74,7 @@ public class SecretManagerClientTests
     [Theory]
     [InlineData(SecretManagerClient.SakuraCloudZone.Is1a, "https://secure.sakura.ad.jp/cloud/zone/is1a/api/cloud/1.1")]
     [InlineData(SecretManagerClient.SakuraCloudZone.Is1b, "https://secure.sakura.ad.jp/cloud/zone/is1b/api/cloud/1.1")]
+    [InlineData(SecretManagerClient.SakuraCloudZone.Is1c, "https://secure.sakura.ad.jp/cloud/zone/is1c/api/cloud/1.1")]
     [InlineData(SecretManagerClient.SakuraCloudZone.Tk1a, "https://secure.sakura.ad.jp/cloud/zone/tk1a/api/cloud/1.1")]
     [InlineData(SecretManagerClient.SakuraCloudZone.Tk1b, "https://secure.sakura.ad.jp/cloud/zone/tk1b/api/cloud/1.1")]
     public void Constructor_WithZone_SetsBaseUrlAndPathParameters(SecretManagerClient.SakuraCloudZone zone, string expectedUrl)
@@ -94,6 +95,7 @@ public class SecretManagerClientTests
     [Theory]
     [InlineData(SecretManagerClient.SakuraCloudZone.Is1a, "https://secure.sakura.ad.jp/cloud/zone/is1a/api/cloud/1.1")]
     [InlineData(SecretManagerClient.SakuraCloudZone.Is1b, "https://secure.sakura.ad.jp/cloud/zone/is1b/api/cloud/1.1")]
+    [InlineData(SecretManagerClient.SakuraCloudZone.Is1c, "https://secure.sakura.ad.jp/cloud/zone/is1c/api/cloud/1.1")]
     [InlineData(SecretManagerClient.SakuraCloudZone.Tk1a, "https://secure.sakura.ad.jp/cloud/zone/tk1a/api/cloud/1.1")]
     [InlineData(SecretManagerClient.SakuraCloudZone.Tk1b, "https://secure.sakura.ad.jp/cloud/zone/tk1b/api/cloud/1.1")]
     public void Constructor_WithZone_OverridesExistingBaseUrl(SecretManagerClient.SakuraCloudZone zone, string expectedUrl)

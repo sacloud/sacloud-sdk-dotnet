@@ -93,9 +93,9 @@ public class CloudHSMOperations
 
     public async Task CreateAsync()
     {
-        var body = new WrappedCreateCloudHSM
+        var body = new WrappedCreateCloudHSMRequest
         {
-            CloudHSM = new CreateCloudHSM
+            CloudHSM = new CreateCloudHSMRequest
             {
                 Name = ReadRequiredInput("CloudHSM名を入力してください"),
                 Description = ReadOptionalInput("説明を入力してください"),
@@ -132,9 +132,16 @@ public class CloudHSMOperations
         cloudHsm.Description = ReadOptionalInput("更新後の説明を入力してください");
         cloudHsm.Tags ??= new List<string> { "sample" };
 
-        var response = await _client.Cloudhsm.Cloudhsms[cloudHsmId].PutAsync(new WrappedCloudHSM
+        var response = await _client.Cloudhsm.Cloudhsms[cloudHsmId].PutAsync(new WrappedCloudHSMRequest
         {
-            CloudHSM = cloudHsm
+            CloudHSM = new CloudHSMRequest
+            {
+                Name = cloudHsm.Name,
+                Description = cloudHsm.Description,
+                IPv4NetworkAddress = cloudHsm.IPv4NetworkAddress,
+                IPv4PrefixLength = cloudHsm.IPv4PrefixLength,
+                Tags = cloudHsm.Tags
+            }
         });
         Console.WriteLine("更新したCloudHSM:");
         Console.WriteLine($"- {response?.CloudHSM?.ID}: {response?.CloudHSM?.Name}");

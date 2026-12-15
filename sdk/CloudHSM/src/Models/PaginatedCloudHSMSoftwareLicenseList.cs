@@ -5,7 +5,6 @@ using Microsoft.Kiota.Abstractions.Serialization;
 using System.Collections.Generic;
 using System.IO;
 using System;
-using System.ComponentModel.DataAnnotations;
 namespace Sacloud.Sdk.CloudHSM.Models
 {
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
@@ -15,20 +14,20 @@ namespace Sacloud.Sdk.CloudHSM.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>The CloudHSMs property</summary>
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-        public List<global::Sacloud.Sdk.CloudHSM.Models.CloudHSMSoftwareLicense>? CloudHSMs { get; set; }
-#nullable restore
-#else
-        public List<global::Sacloud.Sdk.CloudHSM.Models.CloudHSMSoftwareLicense> CloudHSMs { get; set; }
-#endif
         /// <summary>The Count property</summary>
-        [Display(Name = "Count")]
-        [LocalizedRequired]
         public int? Count { get; set; }
         /// <summary>The From property</summary>
         public int? From { get; set; }
+        /// <summary>The is_ok property</summary>
+        public bool? IsOk { get; set; }
+        /// <summary>The Licenses property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::Sacloud.Sdk.CloudHSM.Models.CloudHSMSoftwareLicense>? Licenses { get; set; }
+#nullable restore
+#else
+        public List<global::Sacloud.Sdk.CloudHSM.Models.CloudHSMSoftwareLicense> Licenses { get; set; }
+#endif
         /// <summary>The Total property</summary>
         public int? Total { get; set; }
         /// <summary>
@@ -56,9 +55,10 @@ namespace Sacloud.Sdk.CloudHSM.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
-                { "CloudHSMs", n => { CloudHSMs = n.GetCollectionOfObjectValues<global::Sacloud.Sdk.CloudHSM.Models.CloudHSMSoftwareLicense>(global::Sacloud.Sdk.CloudHSM.Models.CloudHSMSoftwareLicense.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "Count", n => { Count = n.GetIntValue(); } },
                 { "From", n => { From = n.GetIntValue(); } },
+                { "is_ok", n => { IsOk = n.GetBoolValue(); } },
+                { "Licenses", n => { Licenses = n.GetCollectionOfObjectValues<global::Sacloud.Sdk.CloudHSM.Models.CloudHSMSoftwareLicense>(global::Sacloud.Sdk.CloudHSM.Models.CloudHSMSoftwareLicense.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "Total", n => { Total = n.GetIntValue(); } },
             };
         }
@@ -69,9 +69,10 @@ namespace Sacloud.Sdk.CloudHSM.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
-            writer.WriteCollectionOfObjectValues<global::Sacloud.Sdk.CloudHSM.Models.CloudHSMSoftwareLicense>("CloudHSMs", CloudHSMs);
             writer.WriteIntValue("Count", Count);
             writer.WriteIntValue("From", From);
+            writer.WriteBoolValue("is_ok", IsOk);
+            writer.WriteCollectionOfObjectValues<global::Sacloud.Sdk.CloudHSM.Models.CloudHSMSoftwareLicense>("Licenses", Licenses);
             writer.WriteIntValue("Total", Total);
             writer.WriteAdditionalData(AdditionalData);
         }

@@ -89,11 +89,11 @@ public class SecretsRequestBuilderTests
             { "resource_id", "vault-id" }
         };
         var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var expectedResponse = new PaginatedSecretList();
+        var expectedResponse = new PaginatedSecretResponseList();
 
         requestAdapter.SendAsync(
             Arg.Any<RequestInformation>(),
-            Arg.Any<ParsableFactory<PaginatedSecretList>>(),
+            Arg.Any<ParsableFactory<PaginatedSecretResponseList>>(),
             Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
             Arg.Any<CancellationToken>()
         ).Returns(expectedResponse);
@@ -102,7 +102,7 @@ public class SecretsRequestBuilderTests
 
         await requestAdapter.Received(1).SendAsync(
             Arg.Any<RequestInformation>(),
-            Arg.Any<ParsableFactory<PaginatedSecretList>>(),
+            Arg.Any<ParsableFactory<PaginatedSecretResponseList>>(),
             Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
             Arg.Any<CancellationToken>()
         );
@@ -130,6 +130,30 @@ public class SecretsRequestBuilderTests
     }
 
     /// <summary>
+    /// GetAsyncがリソースID未設定時にValidationExceptionをスローすることを確認
+    /// </summary>
+    [Fact]
+    public async Task GetAsync_WithMissingPathParameter_ThrowsValidationException()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" }
+        };
+        var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.GetAsync());
+        Assert.Equal("リソースIDを入力してください。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "リソースIDを入力してください。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
     /// GetAsyncでAPIエラー発生時にログが出力されることを確認
     /// </summary>
     [Fact]
@@ -147,10 +171,10 @@ public class SecretsRequestBuilderTests
 
         requestAdapter.SendAsync(
             Arg.Any<RequestInformation>(),
-            Arg.Any<ParsableFactory<PaginatedSecretList>>(),
+            Arg.Any<ParsableFactory<PaginatedSecretResponseList>>(),
             Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
             Arg.Any<CancellationToken>()
-        ).Returns(System.Threading.Tasks.Task.FromException<PaginatedSecretList?>(expectedException));
+        ).Returns(System.Threading.Tasks.Task.FromException<PaginatedSecretResponseList?>(expectedException));
 
         await Assert.ThrowsAsync<ApiError>(async () => await builder.GetAsync());
 
@@ -180,10 +204,10 @@ public class SecretsRequestBuilderTests
 
         requestAdapter.SendAsync(
             Arg.Any<RequestInformation>(),
-            Arg.Any<ParsableFactory<PaginatedSecretList>>(),
+            Arg.Any<ParsableFactory<PaginatedSecretResponseList>>(),
             Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
             Arg.Any<CancellationToken>()
-        ).Returns(System.Threading.Tasks.Task.FromException<PaginatedSecretList?>(expectedException));
+        ).Returns(System.Threading.Tasks.Task.FromException<PaginatedSecretResponseList?>(expectedException));
 
         await Assert.ThrowsAsync<Exception>(async () => await builder.GetAsync());
 
@@ -212,19 +236,19 @@ public class SecretsRequestBuilderTests
             { "resource_id", "vault-id" }
         };
         var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedCreateSecret
+        var body = new WrappedCreateSecretRequest
         {
-            Secret = new CreateSecret
+            Secret = new CreateSecretRequest
             {
                 Name = "test-secret",
                 Value = "test-value"
             }
         };
-        var expectedResponse = new WrappedCreateSecret();
+        var expectedResponse = new WrappedCreateSecretResponse();
 
         requestAdapter.SendAsync(
             Arg.Any<RequestInformation>(),
-            Arg.Any<ParsableFactory<WrappedCreateSecret>>(),
+            Arg.Any<ParsableFactory<WrappedCreateSecretResponse>>(),
             Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
             Arg.Any<CancellationToken>()
         ).Returns(expectedResponse);
@@ -233,7 +257,7 @@ public class SecretsRequestBuilderTests
 
         await requestAdapter.Received(1).SendAsync(
             Arg.Any<RequestInformation>(),
-            Arg.Any<ParsableFactory<WrappedCreateSecret>>(),
+            Arg.Any<ParsableFactory<WrappedCreateSecretResponse>>(),
             Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
             Arg.Any<CancellationToken>()
         );
@@ -261,6 +285,166 @@ public class SecretsRequestBuilderTests
     }
 
     /// <summary>
+    /// PostAsyncがnullボディでValidationExceptionをスローすることを確認
+    /// </summary>
+    [Fact]
+    public async Task PostAsync_WithNullBody_ThrowsValidationException()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" },
+            { "resource_id", "vault-id" }
+        };
+        var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(null));
+        Assert.Equal("リクエストボディは必須です。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "リクエストボディは必須です。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PostAsyncのSecret.Nameが未入力の場合にValidationExceptionをスローすることを確認
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("　")]
+    public async Task PostAsync_WithInvalidSecretName_ThrowsValidationException(string? name)
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" },
+            { "resource_id", "vault-id" }
+        };
+        var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+        var body = new WrappedCreateSecretRequest
+        {
+            Secret = new CreateSecretRequest
+            {
+                Name = name,
+                Value = "value"
+            }
+        };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(body));
+        Assert.Contains("Secret.Nameが入力されていません。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "Secret.Nameが入力されていません。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PostAsyncのSecret.Nameが255文字を超える場合にValidationExceptionをスローすることを確認
+    /// </summary>
+    [Fact]
+    public async Task PostAsync_WithSecretNameExceeding255Characters_ThrowsValidationException()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" },
+            { "resource_id", "vault-id" }
+        };
+        var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+        var body = new WrappedCreateSecretRequest
+        {
+            Secret = new CreateSecretRequest
+            {
+                Name = new string('s', 256),
+                Value = "value"
+            }
+        };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(body));
+        Assert.Contains("Secret.Nameは1文字以上255文字以下で入力してください。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "Secret.Nameは1文字以上255文字以下で入力してください。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PostAsyncのSecret.Valueが未入力の場合にValidationExceptionをスローすることを確認
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("　")]
+    public async Task PostAsync_WithInvalidSecretValue_ThrowsValidationException(string? value)
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" },
+            { "resource_id", "vault-id" }
+        };
+        var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+        var body = new WrappedCreateSecretRequest
+        {
+            Secret = new CreateSecretRequest
+            {
+                Name = "test-secret",
+                Value = value
+            }
+        };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(body));
+        Assert.Contains("Secret.Valueが入力されていません。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "Secret.Valueが入力されていません。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// PostAsyncがリソースID未設定時にValidationExceptionをスローすることを確認
+    /// </summary>
+    [Fact]
+    public async Task PostAsync_WithMissingPathParameter_ThrowsValidationException()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" }
+        };
+        var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+        var body = new WrappedCreateSecretRequest
+        {
+            Secret = new CreateSecretRequest { Name = "test-secret", Value = "value" }
+        };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(body));
+        Assert.Equal("リソースIDを入力してください。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "リソースIDを入力してください。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
     /// PostAsyncでAPIエラー発生時にログが出力されることを確認
     /// </summary>
     [Fact]
@@ -274,9 +458,9 @@ public class SecretsRequestBuilderTests
             { "resource_id", "vault-id" }
         };
         var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedCreateSecret
+        var body = new WrappedCreateSecretRequest
         {
-            Secret = new CreateSecret
+            Secret = new CreateSecretRequest
             {
                 Name = "test-secret",
                 Value = "test-value"
@@ -286,10 +470,10 @@ public class SecretsRequestBuilderTests
 
         requestAdapter.SendAsync(
             Arg.Any<RequestInformation>(),
-            Arg.Any<ParsableFactory<WrappedCreateSecret>>(),
+            Arg.Any<ParsableFactory<WrappedCreateSecretResponse>>(),
             Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
             Arg.Any<CancellationToken>()
-        ).Returns(System.Threading.Tasks.Task.FromException<WrappedCreateSecret?>(expectedException));
+        ).Returns(System.Threading.Tasks.Task.FromException<WrappedCreateSecretResponse?>(expectedException));
 
         await Assert.ThrowsAsync<ApiError>(async () => await builder.PostAsync(body));
 
@@ -315,9 +499,9 @@ public class SecretsRequestBuilderTests
             { "resource_id", "vault-id" }
         };
         var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedCreateSecret
+        var body = new WrappedCreateSecretRequest
         {
-            Secret = new CreateSecret
+            Secret = new CreateSecretRequest
             {
                 Name = "test-secret",
                 Value = "test-value"
@@ -327,10 +511,10 @@ public class SecretsRequestBuilderTests
 
         requestAdapter.SendAsync(
             Arg.Any<RequestInformation>(),
-            Arg.Any<ParsableFactory<WrappedCreateSecret>>(),
+            Arg.Any<ParsableFactory<WrappedCreateSecretResponse>>(),
             Arg.Any<Dictionary<string, ParsableFactory<IParsable>>>(),
             Arg.Any<CancellationToken>()
-        ).Returns(System.Threading.Tasks.Task.FromException<WrappedCreateSecret?>(expectedException));
+        ).Returns(System.Threading.Tasks.Task.FromException<WrappedCreateSecretResponse?>(expectedException));
 
         await Assert.ThrowsAsync<Exception>(async () => await builder.PostAsync(body));
 
@@ -359,9 +543,9 @@ public class SecretsRequestBuilderTests
             { "resource_id", "vault-id" }
         };
         var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedDeleteSecret
+        var body = new WrappedDeleteSecretRequest
         {
-            Secret = new DeleteSecret
+            Secret = new WrappedDeleteSecretRequest_Secret
             {
                 Name = "test-secret"
             }
@@ -410,9 +594,9 @@ public class SecretsRequestBuilderTests
             { "resource_id", "vault-id" }
         };
         var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedDeleteSecret
+        var body = new WrappedDeleteSecretRequest
         {
-            Secret = new DeleteSecret
+            Secret = new WrappedDeleteSecretRequest_Secret
             {
                 Name = "test-secret"
             }
@@ -449,9 +633,9 @@ public class SecretsRequestBuilderTests
             { "resource_id", "vault-id" }
         };
         var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedDeleteSecret
+        var body = new WrappedDeleteSecretRequest
         {
-            Secret = new DeleteSecret
+            Secret = new WrappedDeleteSecretRequest_Secret
             {
                 Name = "test-secret"
             }
@@ -491,7 +675,7 @@ public class SecretsRequestBuilderTests
             { "resource_id", "vault-id" }
         };
         var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedDeleteSecret { Secret = null };
+        var body = new WrappedDeleteSecretRequest { Secret = null };
 
         var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.DeleteAsync(body));
 
@@ -500,7 +684,93 @@ public class SecretsRequestBuilderTests
             LogLevel.Warning,
             Arg.Any<EventId>(),
             Arg.Is<object>(state => state.ToString() == "Secretが入力されていません。"),
-            Arg.Any<Exception>(),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// DeleteAsyncがnullボディでValidationExceptionをスローすることを確認
+    /// </summary>
+    [Fact]
+    public async Task DeleteAsync_WithNullBody_ThrowsValidationException()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" },
+            { "resource_id", "vault-id" }
+        };
+        var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.DeleteAsync(null));
+        Assert.Equal("リクエストボディは必須です。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "リクエストボディは必須です。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// DeleteAsyncのSecret.Nameが未入力の場合にValidationExceptionをスローすることを確認
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("　")]
+    public async Task DeleteAsync_WithInvalidSecretName_ThrowsValidationException(string? name)
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" },
+            { "resource_id", "vault-id" }
+        };
+        var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+        var body = new WrappedDeleteSecretRequest
+        {
+            Secret = new WrappedDeleteSecretRequest_Secret { Name = name }
+        };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.DeleteAsync(body));
+        Assert.Contains("Secret.Nameが入力されていません。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "Secret.Nameが入力されていません。"),
+            null,
+            Arg.Any<Func<object, Exception?, string>>());
+    }
+
+    /// <summary>
+    /// DeleteAsyncがリソースID未設定時にValidationExceptionをスローすることを確認
+    /// </summary>
+    [Fact]
+    public async Task DeleteAsync_WithMissingPathParameter_ThrowsValidationException()
+    {
+        var requestAdapter = Substitute.For<IRequestAdapter>();
+        requestAdapter.BaseUrl = "https://api.example.com";
+        var pathParameters = new Dictionary<string, object>
+        {
+            { "baseurl", "https://api.example.com" }
+        };
+        var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
+        var body = new WrappedDeleteSecretRequest
+        {
+            Secret = new WrappedDeleteSecretRequest_Secret { Name = "test-secret" }
+        };
+
+        var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.DeleteAsync(body));
+        Assert.Equal("リソースIDを入力してください。", exception.Message);
+        _mockLogger.Received(1).Log(
+            LogLevel.Warning,
+            Arg.Any<EventId>(),
+            Arg.Is<object>(state => state.ToString() == "リソースIDを入力してください。"),
+            null,
             Arg.Any<Func<object, Exception?, string>>());
     }
 
@@ -511,8 +781,8 @@ public class SecretsRequestBuilderTests
             return false;
         }
 
-        string actualOperationName = null;
-        IDictionary<string, object> errorDetails = null;
+        string? actualOperationName = null;
+        IDictionary<string, object>? errorDetails = null;
 
         foreach (var kvp in stateProperties)
         {
@@ -526,7 +796,7 @@ public class SecretsRequestBuilderTests
             }
         }
 
-        if (!string.Equals(actualOperationName, operationName, StringComparison.Ordinal) || errorDetails == null)
+        if (!string.Equals(actualOperationName, operationName, StringComparison.Ordinal) || errorDetails is null)
         {
             return false;
         }
@@ -549,16 +819,15 @@ public class SecretsRequestBuilderTests
             { "resource_id", "vault-id" }
         };
         var builder = new SecretsRequestBuilder(pathParameters, requestAdapter, _mockLoggerFactory);
-        var body = new WrappedCreateSecret { Secret = null };
+        var body = new WrappedCreateSecretRequest { Secret = null };
 
         var exception = await Assert.ThrowsAsync<ValidationException>(async () => await builder.PostAsync(body));
-
         Assert.Equal("Secretが入力されていません。", exception.Message);
         _mockLogger.Received(1).Log(
             LogLevel.Warning,
             Arg.Any<EventId>(),
             Arg.Is<object>(state => state.ToString() == "Secretが入力されていません。"),
-            Arg.Any<Exception>(),
+            null,
             Arg.Any<Func<object, Exception?, string>>());
     }
 

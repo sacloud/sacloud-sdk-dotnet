@@ -1,4 +1,5 @@
 using System;
+using Sacloud.Sdk.CloudHSM.Tests.Helpers;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Text;
@@ -14,6 +15,10 @@ namespace Sacloud.Sdk.CloudHSM.Tests.Models;
 /// </summary>
 public class CreateCloudHSMClientTests
 {
+    [Fact]
+    public Task ResponseDatesAndInlineEnums_RespectReadOnly() =>
+        ModelJsonTestHelper.VerifyResponseDatesAndEnums(CreateCloudHSMClient.CreateFromDiscriminatorValue);
+
 
     /// <summary>
     /// GetFieldDeserializersが正しいマッピングを返すことを確認
@@ -56,7 +61,7 @@ public class CreateCloudHSMClientTests
 
         Assert.True(deserializers.ContainsKey("Availability"));
 
-        parseNode.GetEnumValue<Sacloud.Sdk.CloudHSM.Models.AvailabilityEnum>().Returns((Sacloud.Sdk.CloudHSM.Models.AvailabilityEnum)0);
+        parseNode.GetEnumValue<CreateCloudHSMClient_Availability>().Returns((CreateCloudHSMClient_Availability)0);
 
         deserializers["Availability"](parseNode);
         Assert.NotNull(model.Availability);
@@ -152,10 +157,10 @@ public class CreateCloudHSMClientTests
     }
 
     /// <summary>
-    /// 必須プロパティが不足している場合にバリデーションエラーになることを確認
+    /// レスポンスのプロパティが不足していても入力検証しないことを確認
     /// </summary>
     [Fact]
-    public void CreateCloudHSMClient_Validation_WithMissingRequiredProperties_ReturnsValidationErrors()
+    public void CreateCloudHSMClient_Validation_WithMissingProperties_ReturnsNoValidationError()
     {
         var model = new CreateCloudHSMClient();
         var validationContext = new ValidationContext(model);
@@ -163,16 +168,15 @@ public class CreateCloudHSMClientTests
 
         var isValid = Validator.TryValidateObject(model, validationContext, validationResults, true);
 
-        Assert.False(isValid);
-        Assert.Contains(validationResults, r => r.MemberNames.Contains(nameof(CreateCloudHSMClient.Certificate)));
-        Assert.Contains(validationResults, r => r.MemberNames.Contains(nameof(CreateCloudHSMClient.Name)));
+        Assert.True(isValid);
+        Assert.Empty(validationResults);
     }
 
     /// <summary>
-    /// Nameが最大長を超える場合にバリデーションエラーになることを確認
+    /// レスポンスのNameが長くても入力検証しないことを確認
     /// </summary>
     [Fact]
-    public void CreateCloudHSMClient_Validation_WithTooLongName_ReturnsValidationError()
+    public void CreateCloudHSMClient_Validation_WithLongName_ReturnsNoValidationError()
     {
         var model = new CreateCloudHSMClient
         {
@@ -184,7 +188,7 @@ public class CreateCloudHSMClientTests
 
         var isValid = Validator.TryValidateObject(model, validationContext, validationResults, true);
 
-        Assert.False(isValid);
-        Assert.Contains(validationResults, r => r.MemberNames.Contains(nameof(CreateCloudHSMClient.Name)));
+        Assert.True(isValid);
+        Assert.Empty(validationResults);
     }
 }

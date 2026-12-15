@@ -25,16 +25,17 @@
 ### 本 SDK で対応している API バージョン情報
 
 - OpenAPI 定義:
-  - ファイルパス: `sdk/SecretManager/openapi-spec/1.0.0/openapi.json`
+    - ファイルパス: `sdk/SecretManager/openapi-spec/1.2.0/security-encryption-api.yaml`
   - OpenAPI バージョン:`3.0.3`
 - SecretManager API バージョン:
-  - `info.version`: `1.0.0`
+    - `info.version`: `1.2.0`
 - ベース URL:
   - `https://secure.sakura.ad.jp/cloud/zone/{zone}/api/cloud/1.1`
   - 本 SDK からのすべての API 呼び出しは、上記ベース URL を基点として実行されます。
 - 利用可能なゾーン:
   - `is1a` - 石狩第1ゾーン
   - `is1b` - 石狩第2ゾーン
+  - `is1c` - 石狩第3ゾーン
   - `tk1a` - 東京第1ゾーン
   - `tk1b` - 東京第2ゾーン
 - 認証方式（概要）:
@@ -288,7 +289,7 @@ SecretManagerClient client = new SecretManagerClient(adapter, SecretManagerClien
 SecretManagerClient client = new SecretManagerClient(adapter, SecretManagerClient.SakuraCloudZone.Is1a);
 ```
 
-利用可能なゾーンは `Is1a` / `Is1b` / `Tk1a` / `Tk1b` です。ゾーン指定なしのコンストラクタを使用した場合は `is1a` が既定値として利用されます。
+利用可能なゾーンは `Is1a` / `Is1b` / `Is1c` / `Tk1a` / `Tk1b` です。ゾーン指定なしのコンストラクタを使用した場合は `is1a` が既定値として利用されます。
 
 ### ログ出力と運用上の注意
 
@@ -335,9 +336,9 @@ PaginatedVaultList vaults = await client.Secretmanager.Vaults.GetAsync();
 using Sacloud.Sdk.SecretManager.Models;
 using System.Collections.Generic;
 
-WrappedCreateVault body = new WrappedCreateVault
+WrappedCreateVaultRequest body = new WrappedCreateVaultRequest
 {
-    Vault = new CreateVault
+    Vault = new CreateVaultRequest
     {
         Name = "my-vault",
         Description = "サンプル Vault",
@@ -355,9 +356,9 @@ WrappedCreateVault created = await client.Secretmanager.Vaults.PostAsync(body);
 using Sacloud.Sdk.SecretManager.Models;
 using System.Collections.Generic;
 
-WrappedVault body = new WrappedVault
+WrappedVaultRequest body = new WrappedVaultRequest
 {
-    Vault = new Vault
+    Vault = new VaultRequest
     {
         Name = "updated-vault-name",
         Description = "更新された説明",
@@ -373,16 +374,16 @@ WrappedVault updated = await client.Secretmanager.Vaults["<YOUR_VAULT_ID>"].PutA
 ```csharp
 using Sacloud.Sdk.SecretManager.Models;
 
-WrappedCreateSecret body = new WrappedCreateSecret
+WrappedCreateSecretRequest body = new WrappedCreateSecretRequest
 {
-    Secret = new CreateSecret
+    Secret = new CreateSecretRequest
     {
         Name = "database-password",
         Value = "<YOUR_SECRET_VALUE>"
     }
 };
 
-WrappedCreateSecret created = await client.Secretmanager.Vaults["<YOUR_VAULT_ID>"].Secrets.PostAsync(body);
+WrappedCreateSecretResponse created = await client.Secretmanager.Vaults["<YOUR_VAULT_ID>"].Secrets.PostAsync(body);
 ```
 
 #### シークレット一覧の取得
@@ -390,7 +391,7 @@ WrappedCreateSecret created = await client.Secretmanager.Vaults["<YOUR_VAULT_ID>
 ```csharp
 using Sacloud.Sdk.SecretManager.Models;
 
-PaginatedSecretList secrets = await client.Secretmanager.Vaults["<YOUR_VAULT_ID>"].Secrets.GetAsync();
+PaginatedSecretResponseList secrets = await client.Secretmanager.Vaults["<YOUR_VAULT_ID>"].Secrets.GetAsync();
 ```
 
 #### シークレットの削除
@@ -398,9 +399,9 @@ PaginatedSecretList secrets = await client.Secretmanager.Vaults["<YOUR_VAULT_ID>
 ```csharp
 using Sacloud.Sdk.SecretManager.Models;
 
-WrappedDeleteSecret body = new WrappedDeleteSecret
+WrappedDeleteSecretRequest body = new WrappedDeleteSecretRequest
 {
-    Secret = new DeleteSecret
+    Secret = new WrappedDeleteSecretRequest_Secret
     {
         Name = "database-password"
     }
@@ -414,16 +415,16 @@ await client.Secretmanager.Vaults["<YOUR_VAULT_ID>"].Secrets.DeleteAsync(body);
 ```csharp
 using Sacloud.Sdk.SecretManager.Models;
 
-WrappedUnvail body = new WrappedUnvail
+WrappedUnveilRequest body = new WrappedUnveilRequest
 {
-    Secret = new Unvail
+    Secret = new UnveilRequest
     {
         Name = "database-password",
         Version = 1
     }
 };
 
-WrappedUnvail unveiled = await client.Secretmanager.Vaults["<YOUR_VAULT_ID>"].Secrets.Unveil.PostAsync(body);
+WrappedUnveilResponse unveiled = await client.Secretmanager.Vaults["<YOUR_VAULT_ID>"].Secrets.Unveil.PostAsync(body);
 ```
 
 ## エラー処理の簡易ガイド
@@ -471,11 +472,14 @@ SecretManager SDK では、HTTP 4xx/5xx のエラー応答を共通エラー型 
 
 そのため、まずは `ApiException` を catch し、`ApiError` にキャストしてから `ResponseBody` を参照することで、API ごとの詳細なエラー情報を確認できます。
 
-### 大量データ取得
+### ページングと大量データ取得
 
-`Vaults.GetAsync()` / `Secrets.GetAsync()` の一覧結果には、取得結果を確認するためのメタ情報が含まれます。
+`/secretmanager/vaults` など一部の一覧系 API には、ページングのためのクエリパラメータが定義されています。
+大量件数を扱う場合は、これらのパラメータを指定して少量ずつ取得することを推奨します。
 
-具体的な仕様や制約値は、SecretManager API リファレンスおよび OpenAPI 定義を参照してください。
+具体的なパラメータ名や制約値は、SecretManager API リファレンスおよび OpenAPI 定義を参照してください。
+Kiota で生成されたクライアントでは、一覧取得メソッドに対してクエリパラメータを指定できるようになっています。
+`Vaults.GetAsync()` / `Secrets.GetAsync()` の一覧結果には、取得結果を確認するためのメタ情報も含まれます。
 
 ## よくある質問
 
@@ -492,7 +496,7 @@ Vault 配下のシークレットも削除されます。必要なシークレ�
 
 ### Q. 利用可能なゾーンはどれですか？
 
-`is1a`、`is1b`、`tk1a`、`tk1b` が利用可能です。
+`is1a`、`is1b`、`is1c`、`tk1a`、`tk1b` が利用可能です。
 
 ### Q. `401 Unauthorized` や `403 Forbidden` が返ってきます
 

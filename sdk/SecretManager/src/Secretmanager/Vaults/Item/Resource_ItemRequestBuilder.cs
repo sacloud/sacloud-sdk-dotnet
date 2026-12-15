@@ -63,7 +63,11 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item
         public async Task DeleteAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
-            ValidatePathParameters();
+            var targetPathParametersInfo = new Dictionary<string, string>
+            {
+                { "resource_id", "リソースID" }
+            };
+            RequestParameterValidator.ValidatePathParameters(PathParameters, targetPathParametersInfo, _logger);
             _logger?.LogInformation("Vault削除を開始します。 {StartTime}", DateTime.UtcNow.ToString("o"));
 
             try
@@ -100,7 +104,11 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item
         public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedVault> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
-            ValidatePathParameters();
+            var targetPathParametersInfo = new Dictionary<string, string>
+            {
+                { "resource_id", "リソースID" }
+            };
+            RequestParameterValidator.ValidatePathParameters(PathParameters, targetPathParametersInfo, _logger);
             _logger?.LogInformation("Vault取得を開始します。 {StartTime}", DateTime.UtcNow.ToString("o"));
 
             try
@@ -133,15 +141,19 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedVault?> PutAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedVault body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedVault?> PutAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedVaultRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #nullable restore
 #else
-        public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedVault> PutAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedVault body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedVault> PutAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedVaultRequest body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
             RequestParameterValidator.ValidateRequestBody(body, _logger);
-            ValidatePathParameters();
+            var targetPathParametersInfo = new Dictionary<string, string>
+            {
+                { "resource_id", "リソースID" }
+            };
+            RequestParameterValidator.ValidatePathParameters(PathParameters, targetPathParametersInfo, _logger);
             _logger?.LogInformation("Vault更新を開始します。 {StartTime}", DateTime.UtcNow.ToString("o"));
 
             try
@@ -204,11 +216,11 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public RequestInformation ToPutRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedVault body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        public RequestInformation ToPutRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedVaultRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
         {
 #nullable restore
 #else
-        public RequestInformation ToPutRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedVault body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        public RequestInformation ToPutRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedVaultRequest body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
         {
 #endif
             if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
@@ -226,15 +238,6 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item
         public global::Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Resource_ItemRequestBuilder WithUrl(string rawUrl)
         {
             return new global::Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Resource_ItemRequestBuilder(rawUrl, RequestAdapter, _loggerFactory);
-        }
-
-        private void ValidatePathParameters()
-        {
-            var targetPathParametersInfo = new Dictionary<string, string>
-            {
-                { "resource_id", "リソースID" }
-            };
-            RequestParameterValidator.ValidatePathParameters(PathParameters, targetPathParametersInfo, _logger);
         }
     }
 }

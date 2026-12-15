@@ -1,47 +1,97 @@
-using Microsoft.Kiota.Serialization;
 using Sacloud.Sdk.AddOn.Models;
 
 namespace Sacloud.Sdk.AddOn.Samples.Samples;
 
-public class AiSample(AddOnClient client)
+public class AiSample(AddOnClient client) : AbstractSample(client)
 {
-    private readonly AddOnClient _client = client;
-
-    public async Task RunAsync()
+    /// <summary>
+    /// AI機能リソースを作成する
+    /// </summary>
+    public async Task CreateAsync()
     {
-        // POST AI機能リソースの作成
+        Console.WriteLine("\nPOST /ai | AI機能リソースの作成\n");
+
+        var location = ReadEnumInput<AiRequestBody_location>("デプロイ先のリージョン (japaneast)", "デプロイ先のリージョン");
+        var sku = ReadIntInput("SKU (1: S0)", "SKU");
+
         var body = new AiRequestBody
         {
-            Location = AiRequestBody_location.Japaneast,
-            Sku = 1
+            Location = location,
+            Sku = sku
         };
-        var createResponse = await _client.Ai.PostAsync(body);
-        var resourceGroupName = createResponse.ResourceGroupName;
-        var deploymentName = createResponse.DeploymentName;
-        Console.WriteLine("AI機能リソースの作成情報:");
-        Console.WriteLine($"ResourceGroupName: {createResponse.ResourceGroupName}, DeploymentName: {createResponse.DeploymentName}");
 
-        // GET AI機能リソース一覧の取得
-        var listResponse = await _client.Ai.GetAsync();
-        Console.WriteLine("AI機能リソース一覧:");
-        foreach (var resource in listResponse.Resources)
-        {
-            Console.WriteLine($"ResourceGroupName: {resource.Id.ResourceGroupName}, Location: {resource.Id.Location.Name}");
-        }
+        var response = await _client.Ai.PostAsync(body);
 
-        // GET 指定されたAI機能リソースの取得
-        var getResponse = await _client.Ai[resourceGroupName].GetAsync();
-        var dataJson = await getResponse.Data.SerializeAsJsonStringAsync();
-        Console.WriteLine("指定されたAI機能リソース:");
-        Console.WriteLine($"Data: {dataJson}, URL: {getResponse.Url}");
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
 
-        // GET 指定されたAI機能リソースのステータス取得
-        var getStatusResponse = await _client.Ai.Status[resourceGroupName][deploymentName].GetAsync();
-        Console.WriteLine($"指定されたAI機能リソースのステータス:");
-        Console.WriteLine($"DeploymentID: {getStatusResponse.Id}, DeploymentName: {getStatusResponse.Name}");
+        Console.WriteLine();
+        PrintPostDeploymentResponse(response);
+    }
 
-        // DELETE 指定されたAI機能リソースの削除
+    /// <summary>
+    /// AI機能リソースの一覧を取得する
+    /// </summary>
+    public async Task ListAsync()
+    {
+        Console.WriteLine("\nGET /ai | AI機能リソース一覧の取得\n");
+
+        var response = await _client.Ai.GetAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS)); // ログの可読性のため少し待機
+
+        Console.WriteLine();
+        PrintListResourcesResponse(response);
+    }
+
+    /// <summary>
+    /// 指定されたAI機能リソースを取得する
+    /// </summary>
+    public async Task GetAsync()
+    {
+        Console.WriteLine("\nGET /ai/{resourceGroupName} | AI機能リソースの取得\n");
+
+        var resourceGroupName = ReadRequiredInput("リソースグループ名");
+
+        var response = await _client.Ai[resourceGroupName].GetAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        await PrintGetResourceResponseAsync(response);
+    }
+
+    /// <summary>
+    /// 指定されたAI機能リソースのステータスを取得する
+    /// </summary>
+    public async Task GetStatusAsync()
+    {
+        Console.WriteLine("\nGET /ai/status/{resourceGroupName}/{deploymentName} | AI機能リソースのステータス取得\n");
+
+        var resourceGroupName = ReadRequiredInput("リソースグループ名");
+        var deploymentName = ReadRequiredInput("デプロイメント名");
+
+        var response = await _client.Ai.Status[resourceGroupName][deploymentName].GetAsync();
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        PrintDeploymentStatus(response);
+    }
+
+    /// <summary>
+    /// 指定されたAI機能リソースを削除する
+    /// </summary>
+    public async Task DeleteAsync()
+    {
+        Console.WriteLine("\nDELETE /ai/{resourceGroupName} | AI機能リソースの削除\n");
+
+        var resourceGroupName = ReadRequiredInput("リソースグループ名");
+
         await _client.Ai[resourceGroupName].DeleteAsync();
-        Console.WriteLine($"指定されたAI機能リソースの削除が開始されました（レスポンスボディなし）");
+
+        await Task.Delay(TimeSpan.FromSeconds(DELAY_SECONDS));
+
+        Console.WriteLine();
+        Console.WriteLine("指定されたAI機能リソースの削除が開始されました（レスポンスボディなし）");
     }
 }

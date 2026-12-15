@@ -21,6 +21,14 @@ namespace Sacloud.Sdk.AddOn.Models
 #else
         public UntypedNode Data { get; set; }
 #endif
+        /// <summary>リソースグループの情報を表します。</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::Sacloud.Sdk.AddOn.Models.AzureResourceGroupData? ResourceGroup { get; set; }
+#nullable restore
+#else
+        public global::Sacloud.Sdk.AddOn.Models.AzureResourceGroupData ResourceGroup { get; set; }
+#endif
         /// <summary>管理ポータルのURL</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -48,6 +56,7 @@ namespace Sacloud.Sdk.AddOn.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "data", n => { Data = n.GetObjectValue<UntypedNode>(UntypedNode.CreateFromDiscriminatorValue); } },
+                { "resourceGroup", n => { ResourceGroup = n.GetObjectValue<global::Sacloud.Sdk.AddOn.Models.AzureResourceGroupData>(global::Sacloud.Sdk.AddOn.Models.AzureResourceGroupData.CreateFromDiscriminatorValue); } },
                 { "url", n => { Url = n.GetStringValue(); } },
             };
         }
@@ -59,6 +68,7 @@ namespace Sacloud.Sdk.AddOn.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteObjectValue<UntypedNode>("data", Data);
+            writer.WriteObjectValue<global::Sacloud.Sdk.AddOn.Models.AzureResourceGroupData>("resourceGroup", ResourceGroup);
             writer.WriteStringValue("url", Url);
         }
     }

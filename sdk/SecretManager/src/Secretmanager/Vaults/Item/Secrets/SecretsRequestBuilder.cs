@@ -36,7 +36,7 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
         /// <param name="loggerFactory">The logger factory to use to create the logger.</param>
-        public SecretsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter, ILoggerFactory loggerFactory = null) : base(requestAdapter, "{+baseurl}/secretmanager/vaults/{resource_id}/secrets", pathParameters)
+        public SecretsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter, ILoggerFactory loggerFactory = null) : base(requestAdapter, "{+baseurl}/secretmanager/vaults/{resource_id}/secrets{?Count*,From*}", pathParameters)
         {
             _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
             _logger = _loggerFactory.CreateLogger<SecretsRequestBuilder>();
@@ -47,7 +47,7 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
         /// <param name="loggerFactory">The logger factory to use to create the logger.</param>
-        public SecretsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter, ILoggerFactory loggerFactory = null) : base(requestAdapter, "{+baseurl}/secretmanager/vaults/{resource_id}/secrets", rawUrl)
+        public SecretsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter, ILoggerFactory loggerFactory = null) : base(requestAdapter, "{+baseurl}/secretmanager/vaults/{resource_id}/secrets{?Count*,From*}", rawUrl)
         {
             _loggerFactory = loggerFactory ?? NullLoggerFactory.Instance;
             _logger = _loggerFactory.CreateLogger<SecretsRequestBuilder>();
@@ -57,15 +57,19 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public async Task DeleteAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedDeleteSecret body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task DeleteAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedDeleteSecretRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #nullable restore
 #else
-        public async Task DeleteAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedDeleteSecret body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task DeleteAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedDeleteSecretRequest body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
             RequestParameterValidator.ValidateRequestBody(body, _logger);
-            ValidatePathParameters();
+            var targetPathParametersInfo = new Dictionary<string, string>
+            {
+                { "resource_id", "リソースID" }
+            };
+            RequestParameterValidator.ValidatePathParameters(PathParameters, targetPathParametersInfo, _logger);
             _logger?.LogInformation("Secret削除を開始します。 {StartTime}", DateTime.UtcNow.ToString("o"));
 
             try
@@ -90,19 +94,23 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets
                 throw;
             }
         }
-        /// <returns>A <see cref="global::Sacloud.Sdk.SecretManager.Models.PaginatedSecretList"/></returns>
+        /// <returns>A <see cref="global::Sacloud.Sdk.SecretManager.Models.PaginatedSecretResponseList"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public async Task<global::Sacloud.Sdk.SecretManager.Models.PaginatedSecretList?> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::Sacloud.Sdk.SecretManager.Models.PaginatedSecretResponseList?> GetAsync(Action<RequestConfiguration<global::Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets.SecretsRequestBuilder.SecretsRequestBuilderGetQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #nullable restore
 #else
-        public async Task<global::Sacloud.Sdk.SecretManager.Models.PaginatedSecretList> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::Sacloud.Sdk.SecretManager.Models.PaginatedSecretResponseList> GetAsync(Action<RequestConfiguration<global::Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets.SecretsRequestBuilder.SecretsRequestBuilderGetQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
-            ValidatePathParameters();
+            var targetPathParametersInfo = new Dictionary<string, string>
+            {
+                { "resource_id", "リソースID" }
+            };
+            RequestParameterValidator.ValidatePathParameters(PathParameters, targetPathParametersInfo, _logger);
             _logger?.LogInformation("Secret一覧取得を開始します。 {StartTime}", DateTime.UtcNow.ToString("o"));
 
             try
@@ -112,7 +120,7 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets
                 {
                     { "XXX", ApiError.CreateFromDiscriminatorValue }
                 };
-                var result = await RequestAdapter.SendAsync<global::Sacloud.Sdk.SecretManager.Models.PaginatedSecretList>(requestInfo, global::Sacloud.Sdk.SecretManager.Models.PaginatedSecretList.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
+                var result = await RequestAdapter.SendAsync<global::Sacloud.Sdk.SecretManager.Models.PaginatedSecretResponseList>(requestInfo, global::Sacloud.Sdk.SecretManager.Models.PaginatedSecretResponseList.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
 
                 _logger?.LogInformation("Secret一覧取得が完了しました。 {EndTime} [StatusCode, 200]", DateTime.UtcNow.ToString("o"));
 
@@ -129,21 +137,28 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets
                 throw;
             }
         }
-        /// <returns>A <see cref="global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecret"/></returns>
+        /// <summary>
+        /// 新しいバージョンを作成します。シークレット値は最新を含む50世代まで保持され、より古い世代は削除されます。
+        /// </summary>
+        /// <returns>A <see cref="global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecretResponse"/></returns>
         /// <param name="body">The request body</param>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecret?> PostAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecret body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecretResponse?> PostAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecretRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #nullable restore
 #else
-        public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecret> PostAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecret body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecretResponse> PostAsync(global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecretRequest body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
             RequestParameterValidator.ValidateRequestBody(body, _logger);
-            ValidatePathParameters();
+            var targetPathParametersInfo = new Dictionary<string, string>
+            {
+                { "resource_id", "リソースID" }
+            };
+            RequestParameterValidator.ValidatePathParameters(PathParameters, targetPathParametersInfo, _logger);
             _logger?.LogInformation("Secret作成を開始します。 {StartTime}", DateTime.UtcNow.ToString("o"));
 
             try
@@ -153,7 +168,7 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets
                 {
                     { "XXX", ApiError.CreateFromDiscriminatorValue }
                 };
-                var result = await RequestAdapter.SendAsync<global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecret>(requestInfo, global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecret.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
+                var result = await RequestAdapter.SendAsync<global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecretResponse>(requestInfo, global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecretResponse.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
 
                 _logger?.LogInformation("Secret作成が完了しました。 {EndTime} [StatusCode, 201]", DateTime.UtcNow.ToString("o"));
 
@@ -175,11 +190,11 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public RequestInformation ToDeleteRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedDeleteSecret body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        public RequestInformation ToDeleteRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedDeleteSecretRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
         {
 #nullable restore
 #else
-        public RequestInformation ToDeleteRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedDeleteSecret body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        public RequestInformation ToDeleteRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedDeleteSecretRequest body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
         {
 #endif
             if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
@@ -192,11 +207,11 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets.SecretsRequestBuilder.SecretsRequestBuilderGetQueryParameters>>? requestConfiguration = default)
         {
 #nullable restore
 #else
-        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<global::Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets.SecretsRequestBuilder.SecretsRequestBuilderGetQueryParameters>> requestConfiguration = default)
         {
 #endif
             var requestInfo = new RequestInformation(Method.GET, UrlTemplate, PathParameters);
@@ -204,16 +219,19 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets
             requestInfo.Headers.TryAdd("Accept", "application/json");
             return requestInfo;
         }
+        /// <summary>
+        /// 新しいバージョンを作成します。シークレット値は最新を含む50世代まで保持され、より古い世代は削除されます。
+        /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public RequestInformation ToPostRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecret body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        public RequestInformation ToPostRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecretRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
         {
 #nullable restore
 #else
-        public RequestInformation ToPostRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecret body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        public RequestInformation ToPostRequestInformation(global::Sacloud.Sdk.SecretManager.Models.WrappedCreateSecretRequest body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
         {
 #endif
             if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
@@ -232,14 +250,15 @@ namespace Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets
         {
             return new global::Sacloud.Sdk.SecretManager.Secretmanager.Vaults.Item.Secrets.SecretsRequestBuilder(rawUrl, RequestAdapter, _loggerFactory);
         }
-
-        private void ValidatePathParameters()
+        [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
+        #pragma warning disable CS1591
+        public partial class SecretsRequestBuilderGetQueryParameters 
+        #pragma warning restore CS1591
         {
-            var targetPathParametersInfo = new Dictionary<string, string>
-            {
-                { "resource_id", "リソースID" }
-            };
-            RequestParameterValidator.ValidatePathParameters(PathParameters, targetPathParametersInfo, _logger);
+            /// <summary>Number of results to return per page.</summary>
+            public int? Count { get; set; }
+            /// <summary>The initial index from which to return the results.</summary>
+            public int? From { get; set; }
         }
     }
 }

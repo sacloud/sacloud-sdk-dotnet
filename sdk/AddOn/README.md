@@ -27,10 +27,10 @@ SDK の導入手順と、最初に押さえておくべき基本的な使い方�
 ### 本 SDK で対応している API バージョン情報
 
 - OpenAPI 定義:
-	- ファイルパス: `sdk/AddOn/openapi-spec/1.1.1/addon-api.yaml`
+	- ファイルパス: `sdk/AddOn/openapi-spec/1.2.0/addon-api.yaml`
 	- OpenAPI バージョン: 3.0.4
 - Add-on API バージョン:
-	- `info.version`: `1.1.1`
+	- `info.version`: `1.2.0`
 - ベース URL:
 	- `https://secure.sakura.ad.jp/cloud/api/addon/1.0`
 	- 本 SDK からのすべての API 呼び出しは、上記ベース URL を基点として実行されます。
@@ -188,6 +188,7 @@ dotnet run --project sdk/AddOn/samples/AddOn.Samples.csproj
 | `Cdn.PostAsync` | POST | `/cdn` |
 | `Cdn[{resourceGroupName}].GetAsync` | GET | `/cdn/{resourceGroupName}` |
 | `Cdn[{resourceGroupName}].DeleteAsync` | DELETE | `/cdn/{resourceGroupName}` |
+| `Cdn[{resourceGroupName}].Purge.PostAsync` | POST | `/cdn/{resourceGroupName}/purge` |
 | `Cdn.Status[{resourceGroupName}][{deploymentName}].GetAsync` | GET | `/cdn/status/{resourceGroupName}/{deploymentName}` |
 
 ### セキュリティ

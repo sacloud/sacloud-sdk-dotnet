@@ -34,18 +34,18 @@ public class CloudHSMPeersOperations
     public async Task CreateAsync()
     {
         var cloudHsmId = ReadRequiredInput("CloudHSM IDを入力してください");
-        var body = new WrappedCreateCloudHSMPeer
+        var body = new WrappedPeerRequest
         {
-            Peer = new CreateCloudHSMPeer
+            Peer = new PeerRequest
             {
                 ID = ReadRequiredInput("ピア IDを入力してください"),
                 SecretKey = ReadRequiredInput("ピアシークレットキーを入力してください")
             }
         };
 
-        var response = await _client.Cloudhsm.Cloudhsms[cloudHsmId].Peers.PostAsync(body);
-        Console.WriteLine("作成したCloudHSMピア:");
-        Console.WriteLine($"- {response?.Peer?.ID}");
+        await _client.Cloudhsm.Cloudhsms[cloudHsmId].Peers.PostAsync(body);
+        Console.WriteLine("CloudHSMピアを作成しました。");
+        Console.WriteLine($"- {body.Peer.ID}");
     }
 
     public async Task DeleteAsync()

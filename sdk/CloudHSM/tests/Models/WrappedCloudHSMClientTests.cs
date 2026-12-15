@@ -1,4 +1,5 @@
 using System;
+using Sacloud.Sdk.CloudHSM.Tests.Helpers;
 using System.Collections.Generic;
 using System.Text;
 using Microsoft.Kiota.Abstractions.Serialization;
@@ -13,6 +14,23 @@ namespace Sacloud.Sdk.CloudHSM.Tests.Models;
 /// </summary>
 public class WrappedCloudHSMClientTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task SuccessFlag_PreservesTrueFalseAndNull(bool? value)
+    {
+        var model = await ModelJsonTestHelper.Parse("{\"is_ok\":" + System.Text.Json.JsonSerializer.Serialize(value) + "}", WrappedCloudHSMClient.CreateFromDiscriminatorValue);
+        Assert.Equal(typeof(bool?), typeof(WrappedCloudHSMClient).GetProperty(nameof(model.IsOk))!.PropertyType);
+        Assert.Equal(value, model.IsOk);
+        using var json = ModelJsonTestHelper.Serialize(model);
+        Assert.False(json.RootElement.TryGetProperty("IsOk", out _));
+        if (value.HasValue)
+            Assert.Equal(value.Value, json.RootElement.GetProperty("is_ok").GetBoolean());
+        else
+            Assert.False(json.RootElement.TryGetProperty("is_ok", out _));
+    }
+
 
     /// <summary>
     /// GetFieldDeserializersが正しいマッピングを返すことを確認
@@ -24,7 +42,8 @@ public class WrappedCloudHSMClientTests
         var deserializers = model.GetFieldDeserializers();
 
         Assert.NotNull(deserializers);
-        Assert.Single(deserializers);
+        Assert.Equal(2, deserializers.Count);
+        Assert.True(deserializers.ContainsKey("is_ok"));
         Assert.True(deserializers.ContainsKey("Client"));
     }
 
@@ -48,6 +67,13 @@ public class WrappedCloudHSMClientTests
         var deserializers = model.GetFieldDeserializers();
         var parseNode = Substitute.For<IParseNode>();
 
+        Assert.True(deserializers.ContainsKey("is_ok"));
+
+        parseNode.GetBoolValue().Returns(true);
+
+        deserializers["is_ok"](parseNode);
+        Assert.NotNull(model.IsOk);
+
         Assert.True(deserializers.ContainsKey("Client"));
 
         parseNode.GetObjectValue<Sacloud.Sdk.CloudHSM.Models.CloudHSMClient>(Arg.Any<ParsableFactory<Sacloud.Sdk.CloudHSM.Models.CloudHSMClient>>()).Returns(Substitute.For<Sacloud.Sdk.CloudHSM.Models.CloudHSMClient>());
@@ -64,6 +90,7 @@ public class WrappedCloudHSMClientTests
     {
         var originalModel = new global::Sacloud.Sdk.CloudHSM.Models.WrappedCloudHSMClient();
         originalModel.Client = new Sacloud.Sdk.CloudHSM.Models.CloudHSMClient();
+        originalModel.IsOk = true;
 
         using var serializeStream = new MemoryStream();
         using var writer = new JsonSerializationWriter();
@@ -77,6 +104,7 @@ public class WrappedCloudHSMClientTests
         var deserializedModel = parseNode.GetObjectValue<global::Sacloud.Sdk.CloudHSM.Models.WrappedCloudHSMClient>(global::Sacloud.Sdk.CloudHSM.Models.WrappedCloudHSMClient.CreateFromDiscriminatorValue);
         Assert.NotNull(deserializedModel);
         Assert.NotNull(deserializedModel!.Client);
+        Assert.Equal(originalModel.IsOk, deserializedModel!.IsOk);
     }
 
     /// <summary>

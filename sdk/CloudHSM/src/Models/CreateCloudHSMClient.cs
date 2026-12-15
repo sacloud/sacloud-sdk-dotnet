@@ -5,7 +5,6 @@ using Microsoft.Kiota.Abstractions.Serialization;
 using System.Collections.Generic;
 using System.IO;
 using System;
-using System.ComponentModel.DataAnnotations;
 namespace Sacloud.Sdk.CloudHSM.Models
 {
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
@@ -15,22 +14,18 @@ namespace Sacloud.Sdk.CloudHSM.Models
     {
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>The Availability property</summary>
-        public global::Sacloud.Sdk.CloudHSM.Models.AvailabilityEnum? Availability { get; private set; }
+        /// <summary>* `precreate` - 準備中* `available` - 利用可能* `discontinued` - 廃止</summary>
+        public global::Sacloud.Sdk.CloudHSM.Models.CreateCloudHSMClient_Availability? Availability { get; private set; }
         /// <summary>The Certificate property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        [Display(Name = "Certificate")]
-        [LocalizedRequired]
         public string? Certificate { get; set; }
 #nullable restore
 #else
-        [Display(Name = "Certificate")]
-        [LocalizedRequired]
         public string Certificate { get; set; }
 #endif
         /// <summary>The CreatedAt property</summary>
-        public DateTimeOffset? CreatedAt { get; private set; }
+        public DateTimeOffset? CreatedAt { get; set; }
         /// <summary>The ID property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -40,19 +35,13 @@ namespace Sacloud.Sdk.CloudHSM.Models
         public string ID { get; private set; }
 #endif
         /// <summary>The ModifiedAt property</summary>
-        public DateTimeOffset? ModifiedAt { get; private set; }
+        public DateTimeOffset? ModifiedAt { get; set; }
         /// <summary>The Name property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        [Display(Name = "Name")]
-        [LocalizedRequired]
-        [LocalizedMaxLength(255)]
         public string? Name { get; set; }
 #nullable restore
 #else
-        [Display(Name = "Name")]
-        [LocalizedRequired]
-        [LocalizedMaxLength(255)]
         public string Name { get; set; }
 #endif
         /// <summary>
@@ -80,7 +69,7 @@ namespace Sacloud.Sdk.CloudHSM.Models
         {
             return new Dictionary<string, Action<IParseNode>>
             {
-                { "Availability", n => { Availability = n.GetEnumValue<global::Sacloud.Sdk.CloudHSM.Models.AvailabilityEnum>(); } },
+                { "Availability", n => { Availability = n.GetEnumValue<global::Sacloud.Sdk.CloudHSM.Models.CreateCloudHSMClient_Availability>(); } },
                 { "Certificate", n => { Certificate = n.GetStringValue(); } },
                 { "CreatedAt", n => { CreatedAt = n.GetDateTimeOffsetValue(); } },
                 { "ID", n => { ID = n.GetStringValue(); } },
@@ -96,6 +85,8 @@ namespace Sacloud.Sdk.CloudHSM.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteStringValue("Certificate", Certificate);
+            writer.WriteDateTimeOffsetValue("CreatedAt", CreatedAt);
+            writer.WriteDateTimeOffsetValue("ModifiedAt", ModifiedAt);
             writer.WriteStringValue("Name", Name);
             writer.WriteAdditionalData(AdditionalData);
         }

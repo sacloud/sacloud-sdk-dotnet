@@ -18,7 +18,7 @@ namespace Sacloud.Sdk.Shared.Helpers
     {
         // アクセストークン発行の IAM API エンドポイント
         // IAM SDK への依存を避けるため、Kiota 経由ではなく直接 URL を定義する
-        private static readonly string TokenEndpoint =
+        internal const string TokenEndpoint =
             "https://secure.sakura.ad.jp/cloud/api/iam/1.0/service-principals/oauth2/token";
 
         // httpClient が渡されない場合に使用するフォールバック用の静的インスタンス

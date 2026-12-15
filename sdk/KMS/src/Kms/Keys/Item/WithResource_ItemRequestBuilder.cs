@@ -77,55 +77,6 @@ namespace Sacloud.Sdk.KMS.Kms.Keys.Item
             _logger = _loggerFactory.CreateLogger<WithResource_ItemRequestBuilder>();
         }
         /// <summary>
-        /// キー情報を削除します。
-        /// </summary>
-        /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
-        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-        public async Task DeleteAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
-        {
-#nullable restore
-#else
-        public async Task DeleteAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
-        {
-#endif
-            // パスパラメータのバリデーション
-            var targetPathParametersInfo = new Dictionary<string, string>()
-            {
-                { "resource_id", "リソースID" }
-            };
-            RequestParameterValidator.ValidatePathParameters(PathParameters, targetPathParametersInfo, _logger);
-
-            // API呼び出し開始ログ
-            _logger?.LogInformation("キー情報の削除を開始します。 {StartTime}", DateTime.UtcNow.ToString("o"));
-
-            try
-            {
-                var requestInfo = ToDeleteRequestInformation(requestConfiguration);
-                var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
-                {
-                    { "XXX", ApiError.CreateFromDiscriminatorValue }
-                };
-                await RequestAdapter.SendNoContentAsync(requestInfo, errorMapping, cancellationToken).ConfigureAwait(false);
-
-                // 成功ログ
-                _logger?.LogInformation("キー情報の削除が完了しました。 {EndTime} [StatusCode, 204]", DateTime.UtcNow.ToString("o"));
-            }
-            catch (Microsoft.Kiota.Abstractions.ApiException ex)
-            {
-                // APIエラーはエラーレスポンスを含めてErrorレベルでログを出力
-                ApiErrorLogger.LogApiException(ex, _logger, "キー情報削除");
-                throw;
-            }
-            catch (Exception ex)
-            {
-                // その他のエラーはErrorレベルでログを出力
-                _logger?.LogError(ex, "キー情報の削除中にエラーが発生しました。 {EndTime}", DateTime.UtcNow.ToString("o"));
-                throw;
-            }
-        }
-        /// <summary>
         /// キー情報を取得します。
         /// </summary>
         /// <returns>A <see cref="global::Sacloud.Sdk.KMS.Models.WrappedKey"/></returns>
@@ -232,24 +183,6 @@ namespace Sacloud.Sdk.KMS.Kms.Keys.Item
                 _logger?.LogError(ex, "キー情報の更新中にエラーが発生しました。 {EndTime}", DateTime.UtcNow.ToString("o"));
                 throw;
             }
-        }
-        /// <summary>
-        /// キー情報を削除するためのリクエスト情報を作成します。
-        /// </summary>
-        /// <returns>A <see cref="RequestInformation"/></returns>
-        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
-#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
-#nullable enable
-        public RequestInformation ToDeleteRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
-        {
-#nullable restore
-#else
-        public RequestInformation ToDeleteRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
-        {
-#endif
-            var requestInfo = new RequestInformation(Method.DELETE, UrlTemplate, PathParameters);
-            requestInfo.Configure(requestConfiguration);
-            return requestInfo;
         }
         /// <summary>
         /// キー情報を取得するためのリクエスト情報を作成します。
